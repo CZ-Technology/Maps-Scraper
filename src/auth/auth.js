@@ -58,45 +58,6 @@ async function signUpWithEmail(email, password) {
   };
 }
 
-async function signInWithGoogle() {
-  const { url } = window.supabaseConfig;
-  const redirectTo = chrome.identity.getRedirectURL();
-  const authUrl = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}&flow_type=implicit`;
-
-  return new Promise((resolve, reject) => {
-    chrome.identity.launchWebAuthFlow({ url: authUrl, interactive: true }, (callbackUrl) => {
-      if (chrome.runtime.lastError) {
-        const msg = chrome.runtime.lastError.message || '';
-        return reject(new AuthError(
-          'GOOGLE_AUTH_ERROR',
-          msg.includes('cancel') ? 'Sign in was canceled.' : msg
-        ));
-      }
-      if (!callbackUrl) return reject(new AuthError('NO_CALLBACK', 'No callback URL received'));
-
-      try {
-        const hash = new URL(callbackUrl).hash.slice(1);
-        const params = new URLSearchParams(hash);
-        const accessToken = params.get('access_token');
-        const refreshToken = params.get('refresh_token');
-        const expiresIn = parseInt(params.get('expires_in') || '3600', 10);
-        if (!accessToken) return reject(new AuthError('NO_TOKEN', 'No access token in callback'));
-
-        const payload = JSON.parse(atob(accessToken.split('.')[1]));
-        resolve({
-          accessToken,
-          refreshToken,
-          expiresIn,
-          email: payload.email,
-          userId: payload.sub,
-          emailConfirmed: true,
-        });
-      } catch (e) {
-        reject(new AuthError('PARSE_ERROR', 'Failed to parse OAuth callback'));
-      }
-    });
-  });
-}
 
 async function getUser(accessToken) {
   const { url } = window.supabaseConfig;
@@ -293,30 +254,6 @@ document.addEventListener('DOMContentLoaded', function () {
         input.type = 'password'; icon.textContent = 'visibility'; this.setAttribute('aria-label', 'Show password');
       }
     });
-  });
-
-  // ─── Google sign in ───────────────────────────────────────────────────────────
-
-  async function handleGoogleSignIn(btn, errorId) {
-    clearErrors();
-    setLoading(btn, true);
-    try {
-      const tokens = await signInWithGoogle();
-      await updateLastLogin(tokens.accessToken);
-      await storeSession(tokens);
-      onAuthSuccess();
-    } catch (err) {
-      console.error('Google sign in error:', err);
-      setLoading(btn, false);
-      setFormError(errorId, err.message || 'Failed to sign in with Google. Please try again.');
-    }
-  }
-
-  document.getElementById('googleSignInButton')?.addEventListener('click', function () {
-    handleGoogleSignIn(this, 'signInError');
-  });
-  document.getElementById('googleSignUpButton')?.addEventListener('click', function () {
-    handleGoogleSignIn(this, 'signUpError');
   });
 
   // ─── Email sign in ────────────────────────────────────────────────────────────

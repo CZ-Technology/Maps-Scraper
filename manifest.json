@@ -12,8 +12,7 @@
   "permissions": [
     "activeTab",
     "tabs",
-    "storage",
-    "identity"
+    "storage"
   ],
   "host_permissions": [
     "https://*.supabase.co/*"

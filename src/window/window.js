@@ -976,6 +976,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const radius = parseFloat(document.getElementById("gridRadius").value) || 0;
     const step = Math.max(0.5, parseFloat(document.getElementById("gridStep").value) || 3);
     const enrich = document.getElementById("enrichDetails").checked;
+    const fast = document.getElementById("fastMode").checked;
     const unique = new Map();
     let stopped = false;
     const gotoAndWait = (url) =>
@@ -1060,7 +1061,7 @@ document.addEventListener("DOMContentLoaded", function () {
       return !!(tab && tab.url && /google\.[a-z.]+\/sorry\//i.test(tab.url));
     };
     const delaySec = Math.max(0, parseFloat(document.getElementById("gridDelay").value) || 0);
-    let tNav = 0, tScroll = 0, tExtract = 0, tPause = 0, tCaptcha = 0, done = 0;
+    let tNav = 0, tScroll = 0, tExtract = 0, tPause = 0, tCaptcha = 0, done = 0, fastFallbacks = 0;
     const waitCaptcha = async (idx, combo) => {
       const t0 = Date.now();
       while (!stopped && (await onCaptcha())) {
@@ -1104,14 +1105,25 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       await sleep(1500);
       tNav += Date.now() - t0;
-      progress(idx, combo, "Carregando todos os resultados...");
-      t0 = Date.now();
-      await sendTab({ action: "preloadContent" });
-      tScroll += Date.now() - t0;
-      progress(idx, combo, enrich ? "Extraindo e enriquecendo..." : "Extraindo...");
-      t0 = Date.now();
-      const resp = await sendTab({ action: "getCompanies", enrich });
-      tExtract += Date.now() - t0;
+      let resp = null;
+      if (fast) {
+        progress(idx, combo, "Modo rápido: lendo resultados...");
+        t0 = Date.now();
+        resp = await sendTab({ action: "fastCompanies" });
+        tExtract += Date.now() - t0;
+        (resp && resp.companies && resp.companies.length) || (resp = null);
+        resp || (fastFallbacks++);
+      }
+      if (!resp) {
+        progress(idx, combo, "Carregando todos os resultados...");
+        t0 = Date.now();
+        await sendTab({ action: "preloadContent" });
+        tScroll += Date.now() - t0;
+        progress(idx, combo, enrich ? "Extraindo e enriquecendo..." : "Extraindo...");
+        t0 = Date.now();
+        resp = await sendTab({ action: "getCompanies", enrich });
+        tExtract += Date.now() - t0;
+      }
       done++;
       ((resp && resp.companies) || []).forEach((c) => {
         const key =
@@ -1132,7 +1144,7 @@ document.addEventListener("DOMContentLoaded", function () {
     d();
     g = terms[0];
     const total = Date.now() - runStartedAt;
-    runDetails = `${done} de ${combos.length} buscas${done ? ` · média ${fmtDur((total - tCaptcha) / done)} por busca` : ""} (navegação ${fmtDur(tNav)}, scroll ${fmtDur(tScroll)}, extração ${fmtDur(tExtract)}, pausas ${fmtDur(tPause)}${tCaptcha ? `, captcha ${fmtDur(tCaptcha)}` : ""})`;
+    runDetails = `${done} de ${combos.length} buscas${done ? ` · média ${fmtDur((total - tCaptcha) / done)} por busca` : ""} (navegação ${fmtDur(tNav)}, scroll ${fmtDur(tScroll)}, extração ${fmtDur(tExtract)}, pausas ${fmtDur(tPause)}${tCaptcha ? `, captcha ${fmtDur(tCaptcha)}` : ""})${fast ? ` · modo rápido${fastFallbacks ? `, ${fastFallbacks} busca(s) caíram no scroll` : ""}` : ""}`;
     const all = Array.from(unique.values());
     all.length ? be(all, stopped) : ge(stopped ? "Busca cancelada." : "No companies found.");
   }

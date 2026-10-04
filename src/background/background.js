@@ -10,13 +10,6 @@ chrome.windows.onRemoved.addListener(windowId => {
   chrome.storage.session.remove(`window_${windowId}_originalTab`);
 });
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === 'CHECK_AUTH') {
-    sendResponse({ authenticated: true });
-    return true;
-  }
-});
-
 chrome.runtime.onStartup.addListener(() => { console.log('Extension started'); });
 chrome.runtime.onInstalled.addListener(e => {
   if (e.reason === 'install') console.log('Extension installed');

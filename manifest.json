@@ -42,7 +42,6 @@
     {
       "resources": [
         "src/window/window.html",
-        "src/auth/auth.html",
         "src/lib/xlsx.full.min.js"
       ],
       "matches": [

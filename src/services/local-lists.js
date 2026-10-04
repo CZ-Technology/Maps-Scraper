@@ -1,6 +1,6 @@
 // Listas salvas 100% locais (chrome.storage.local). Sem banco, sem rede.
 // Mantém a mesma interface que window.js já usa (window.ListsAPI).
-window.supabaseConfig = { anonKey: 'local', userId: 'local' };
+window.supabaseConfig = { anonKey: "local", userId: "local" };
 
 const LISTS_KEY = 'localLists';
 const itemsKey = (listId) => `localListItems_${listId}`;

@@ -8,10 +8,10 @@ Extensão Chrome (Manifest V3) que extrai empresas do Google Maps. Tudo roda no 
 3. Abrir uma busca no Google Maps e clicar no ícone: o painel abre **fixo à direita (Side Panel)**, dividindo a tela com o Maps. Em navegadores sem Side Panel, abre em janela.
 
 ## Versionamento
-Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.2.0**.
+Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.2.1**.
 
 ## Recursos
-- Colunas: Position, Organic Rank, Business Name, Sponsored, Category, Secondary Categories, Website, Address, Google Maps URL, Phone Number, Rating, Review Count, Search Term, Search Location, Extraction Date.
+- Colunas: Position, Organic Rank, Rating, Review Count, Google Maps URL, Business Name, Category, Secondary Categories, Website, Address, Phone Number, Search Term, Search Location, Extraction Date (Sponsored, no modo por scroll, vai no fim).
 - **Busca em grade:** vários termos × vários locais, com raio (km), espaçamento, zoom e pausa aleatória entre buscas; resultados unificados sem duplicados. Se o Google mostrar CAPTCHA, resolva na aba do Maps e a busca retoma sozinha.
 - **Enriquecer dados:** consulta o endpoint interno de busca do Maps (mesmo que a página usa) para trazer categorias secundárias, endereço completo, site e telefone. Depende de formato não documentado do Google; se mudar, as colunas ficam vazias.
 - **Modo rápido (experimental):** na busca em grade, lê os resultados direto da requisição de busca do Maps (a própria URL da página, capturada por `hook.js`, com paginação de 20 em 20) em vez de rolar a lista. Não marca patrocinados. Se uma busca não retornar nada, cai automaticamente no método por scroll.

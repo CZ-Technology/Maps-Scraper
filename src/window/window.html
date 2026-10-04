@@ -2318,6 +2318,56 @@
       color: var(--color-on-surface-variant);
       font-size: var(--font-size-sm);
     }
+
+    /* ==================== GRID BOX + COMPACT (SIDE PANEL) ==================== */
+    html, body { overflow-x: hidden; }
+    body { overflow-wrap: anywhere; }
+    .grid-box {
+      border: 2px solid var(--color-outline);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-md);
+      background: var(--color-surface);
+      margin-top: var(--spacing-md);
+    }
+    .grid-box summary { cursor: pointer; font-weight: 600; color: var(--color-on-surface); }
+    .grid-help { font-size: var(--font-size-sm); color: var(--color-on-surface-variant); margin: var(--spacing-sm) 0; }
+    .grid-label { display: block; font-weight: 500; font-size: var(--font-size-sm); color: var(--color-on-surface); margin-top: var(--spacing-sm); }
+    .grid-input {
+      width: 100%;
+      margin-top: var(--spacing-xs);
+      padding: var(--spacing-sm);
+      border: 2px solid var(--color-outline);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      color: var(--color-on-surface);
+      font: inherit;
+    }
+    .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--spacing-sm); }
+    .extraction-options .checkbox-wrapper { display: flex; width: 100%; align-items: flex-start; }
+    .extraction-options .checkbox-wrapper input { flex: none; margin-top: 2px; }
+
+    @media (max-width: 560px) {
+      .container { padding: 0; }
+      .header { padding: var(--spacing-md); }
+      .header p { display: none; }
+      .main-content { padding: var(--spacing-sm); }
+      .controls-section { padding: var(--spacing-md); margin-bottom: var(--spacing-md); }
+      .controls-header h2 { font-size: var(--font-size-lg); }
+      .checkbox-wrapper { padding: var(--spacing-sm); }
+      .checkbox-wrapper label { font-size: var(--font-size-sm); }
+      .action-buttons .btn { flex: 1 1 100%; padding: var(--spacing-sm) var(--spacing-md); }
+      .results-header { padding: var(--spacing-md); }
+      .results-info { min-width: 0; flex-basis: 100%; }
+      .results-actions { width: 100%; }
+      .results-actions .dropdown { flex: 1 1 45%; }
+      .results-actions .dropdown .btn { width: 100%; }
+      .list-selector-row { flex-wrap: wrap; }
+      .list-selector-row .list-selector { max-width: none; flex: 1 1 100%; }
+      .list-selector-row label { white-space: normal; }
+      .columns-info { font-size: var(--font-size-xs); }
+      .table-wrapper, .results-table-container { overflow-x: auto; }
+      .data-table th, .data-table td { font-size: var(--font-size-xs); padding: var(--spacing-xs) var(--spacing-sm); }
+    }
   </style>
 </head>
 <body>
@@ -2397,26 +2447,39 @@
         </div>
 
         <div class="extraction-options" id="gridOptions">
-          <div class="checkbox-wrapper" style="margin-bottom: var(--spacing-md);">
-            <input type="checkbox" id="enrichDetails">
-            <label for="enrichDetails">Enriquecer dados (categorias secundárias, site, telefone, coordenadas) — mais lento</label>
+          <div class="checkbox-wrapper">
+            <input type="checkbox" id="enrichDetails" checked>
+            <label for="enrichDetails">Enriquecer dados (categorias secundárias, endereço completo, site, telefone)</label>
           </div>
-          <details style="border: 2px solid var(--color-outline); border-radius: var(--radius-md); padding: var(--spacing-md); background: var(--color-surface);">
-            <summary style="cursor: pointer; font-weight: 600; color: var(--color-on-surface);">Busca em grade (vários termos × vários locais)</summary>
-            <p style="font-size: var(--font-size-sm); color: var(--color-on-surface-variant); margin: var(--spacing-sm) 0;">
+          <details class="grid-box">
+            <summary>Busca em grade (vários termos × vários locais)</summary>
+            <p class="grid-help">
               Preencha termos e locais (centros). Com um raio, o scraper cobre o círculo com vários pontos espaçados e junta tudo sem duplicados.
               Deixe em branco para extrair só a página atual do Maps.
             </p>
-            <label for="gridTerms" style="font-weight: 500; color: var(--color-on-surface);">Termos (um por linha)</label>
-            <textarea id="gridTerms" rows="3" placeholder="dentista&#10;clínica odontológica&#10;ortodontia" style="width: 100%; margin: var(--spacing-xs) 0 var(--spacing-md); padding: var(--spacing-sm); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface); font: inherit;"></textarea>
-            <label for="gridLocations" style="font-weight: 500; color: var(--color-on-surface);">Locais (um por linha: bairro/cidade ou coordenadas lat,lng)</label>
-            <textarea id="gridLocations" rows="4" placeholder="Zona Norte, Londrina&#10;Centro, Londrina&#10;-23.3045,-51.1696" style="width: 100%; margin: var(--spacing-xs) 0 var(--spacing-md); padding: var(--spacing-sm); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface); font: inherit;"></textarea>
-            <label for="gridRadius" style="font-weight: 500; color: var(--color-on-surface);">Raio de ação (km, 0 = só o ponto)</label>
-            <input type="number" id="gridRadius" value="0" min="0" max="100" step="0.5" style="width: 80px; margin: 0 var(--spacing-md) var(--spacing-md) var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-sm); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface);">
-            <label for="gridStep" style="font-weight: 500; color: var(--color-on-surface);">Espaçamento entre pontos (km)</label>
-            <input type="number" id="gridStep" value="3" min="0.5" max="20" step="0.5" style="width: 80px; margin: 0 0 var(--spacing-md) var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-sm); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface);"><br>
-            <label for="gridZoom" style="font-weight: 500; color: var(--color-on-surface);">Zoom para coordenadas (14 ≈ bairro, 12 ≈ cidade)</label>
-            <input type="number" id="gridZoom" value="14" min="10" max="17" style="width: 80px; margin-left: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-sm); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface);">
+            <label class="grid-label" for="gridTerms">Termos (um por linha)</label>
+            <textarea class="grid-input" id="gridTerms" rows="3" placeholder="dentista&#10;clínica odontológica"></textarea>
+            <label class="grid-label" for="gridLocations">Locais (um por linha: bairro/cidade ou lat,lng)</label>
+            <textarea class="grid-input" id="gridLocations" rows="3" placeholder="Zona Norte, Londrina&#10;-23.3045,-51.1696"></textarea>
+            <div class="grid-fields">
+              <div class="grid-field">
+                <label class="grid-label" for="gridRadius">Raio (km)</label>
+                <input class="grid-input" type="number" id="gridRadius" value="0" min="0" max="100" step="0.5">
+              </div>
+              <div class="grid-field">
+                <label class="grid-label" for="gridStep">Espaçamento (km)</label>
+                <input class="grid-input" type="number" id="gridStep" value="3" min="0.5" max="20" step="0.5">
+              </div>
+              <div class="grid-field">
+                <label class="grid-label" for="gridZoom">Zoom</label>
+                <input class="grid-input" type="number" id="gridZoom" value="14" min="10" max="17">
+              </div>
+              <div class="grid-field">
+                <label class="grid-label" for="gridDelay">Pausa entre buscas (s)</label>
+                <input class="grid-input" type="number" id="gridDelay" value="5" min="0" max="120" step="1">
+              </div>
+            </div>
+            <p class="grid-help">Raio 0 = só o ponto. Zoom 14 ≈ bairro, 12 ≈ cidade. A pausa (com variação aleatória) reduz o risco de CAPTCHA; se aparecer, resolva na aba do Maps e a busca retoma sozinha.</p>
           </details>
         </div>
 

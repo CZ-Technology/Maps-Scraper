@@ -646,38 +646,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }),
     setTimeout(() => {
       !(async function () {
-        const e = await (function (e = 5, t = 200) {
-          return new Promise((n) => {
-            chrome.windows.getCurrent(async function (a) {
-              const o = `window_${a.id}_originalTab`;
-              for (let a = 0; a < e; a++) {
-                const s = (await chrome.storage.session.get(o))[o];
-                if (s)
-                  return (
-                    console.log(
-                      "Retrieved original tab ID:",
-                      s,
-                      `(attempt ${a + 1})`,
-                    ),
-                    void n(s)
-                  );
-                (console.log(
-                  `Tab ID not found, retrying... (attempt ${a + 1}/${e})`,
-                ),
-                  await new Promise((e) => setTimeout(e, t)));
-              }
-              const s = await chrome.storage.local.get("pendingOriginalTabId");
-              if (s.pendingOriginalTabId)
-                return (
-                  console.log(
-                    "Found pending tab ID in local storage:",
-                    s.pendingOriginalTabId,
-                  ),
-                  void n(s.pendingOriginalTabId)
-                );
-              (console.log("No tab ID found after all retries"), n(null));
-            });
-          });
+        const e = await (async () => {
+          const win = await chrome.windows.getCurrent();
+          const key = `window_${win.id}_originalTab`;
+          const stored = (await chrome.storage.session.get(key))[key];
+          if (stored) return stored;
+          const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+          return tab ? tab.id : null;
         })();
         e
           ? chrome.tabs.get(e, async function (t) {
@@ -726,6 +701,7 @@ document.addEventListener("DOMContentLoaded", function () {
             !t.url.includes("chrome-extension://") &&
             (ce(t.url),
             le(t.url) &&
+              !r &&
               ((i = e.tabId), console.log("Switched to Google Maps tab:", i)),
             0 !== m.length || r || me(t.url)));
       });
@@ -735,7 +711,7 @@ document.addEventListener("DOMContentLoaded", function () {
         !t.url.includes("chrome-extension://") &&
         chrome.tabs.query({ active: !0, currentWindow: !1 }, function (n) {
           n.find((t) => t.id === e) &&
-            (ce(t.url), le(t.url) && (i = e), 0 !== m.length || r || me(t.url));
+            (ce(t.url), le(t.url) && !r && (i = e), 0 !== m.length || r || me(t.url));
         });
     }),
     chrome.runtime.onMessage.addListener(function (e, t, n) {
@@ -761,6 +737,10 @@ document.addEventListener("DOMContentLoaded", function () {
                   )
                 );
               ((r = !0), (t.style.display = "none"));
+              runStartedAt = Date.now();
+              runInfo = "";
+              runDetails = "";
+              startTicker();
               if (gridSpec()) return void runGrid(gridSpec());
               const s = a.checked;
               (console.log("Scrape all pages:", s),
@@ -912,13 +892,32 @@ document.addEventListener("DOMContentLoaded", function () {
         '\n      <div class="empty-state">\n        <span class="material-symbols-outlined empty-state-icon" aria-hidden="true">travel_explore</span>\n        <h3>Ready to Extract Data</h3>\n        <p>Configure your extraction options above and click "Extract Business Data" to begin scraping the active tab.</p>\n      </div>\n    '),
         (t.style.display = "none"));
     }));
-  let pe = null;
+  let pe = null,
+    runStartedAt = null,
+    runInfo = "",
+    runDetails = "",
+    tickTimer = null;
+  function fmtDur(ms) {
+    const sec = Math.round(ms / 1000);
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h ? `${h}h ${m}min ${s}s` : m ? `${m}min ${s}s` : `${s}s`;
+  }
+  function startTicker() {
+    clearInterval(tickTimer);
+    tickTimer = setInterval(() => {
+      const el = document.getElementById("elapsedTime");
+      el && runStartedAt && (el.textContent = fmtDur(Date.now() - runStartedAt));
+    }, 1000);
+  }
   setTimeout(async () => {
     if (m.length || r) return;
     const { lastResults } = await chrome.storage.local.get("lastResults");
     if (!lastResults || !lastResults.items || !lastResults.items.length) return;
     if (m.length || r) return;
     g = lastResults.query || g;
+    runInfo = lastResults.runInfo || "";
     be(lastResults.items);
     k(
       "info",
@@ -1018,6 +1017,7 @@ document.addEventListener("DOMContentLoaded", function () {
       <div class="progress-card fade-in" role="status" aria-live="polite">
         <div class="progress-header"><div class="spinner" aria-hidden="true"></div><h4>${xe(title)}</h4></div>
         <div class="progress-info"><span>${xe(line)}</span></div>
+        <div class="progress-info"><span>⏱ Tempo decorrido: <strong id="elapsedTime">${fmtDur(Date.now() - runStartedAt)}</strong></span></div>
       </div>`;
     };
 
@@ -1045,47 +1045,85 @@ document.addEventListener("DOMContentLoaded", function () {
       stopped = true;
       unique.clear();
     }
+    const elapsed = () => `<div class="progress-info"><span>⏱ Tempo decorrido: <strong id="elapsedTime">${fmtDur(Date.now() - runStartedAt)}</strong></span></div>`;
     const progress = (idx, combo, line) => {
       n.innerHTML = `
       <div class="progress-card fade-in" role="status" aria-live="polite">
         <div class="progress-header"><div class="spinner" aria-hidden="true"></div><h4>Busca em grade: ${idx + 1} de ${combos.length}</h4></div>
         <div class="progress-info"><span>${xe(combo.term)}${combo.place.label ? " — " + xe(combo.place.label) : ""}</span></div>
         <div class="progress-info" style="margin-top: 8px;"><span>${xe(line)} · ${unique.size} empresas únicas até agora</span></div>
+        ${elapsed()}
       </div>`;
+    };
+    const onCaptcha = async () => {
+      const tab = await new Promise((res) => chrome.tabs.get(i, res));
+      return !!(tab && tab.url && /google\.[a-z.]+\/sorry\//i.test(tab.url));
+    };
+    const delaySec = Math.max(0, parseFloat(document.getElementById("gridDelay").value) || 0);
+    let tNav = 0, tScroll = 0, tExtract = 0, tPause = 0, tCaptcha = 0, done = 0;
+    const waitCaptcha = async (idx, combo) => {
+      const t0 = Date.now();
+      while (!stopped && (await onCaptcha())) {
+        progress(idx, combo, "⚠ CAPTCHA detectado — resolva na aba do Maps, a busca retoma sozinha");
+        await sleep(2000);
+        Date.now() - t0 > 20 * 60 * 1000 && (stopped = true);
+      }
+      tCaptcha += Date.now() - t0;
     };
 
     for (let idx = 0; idx < combos.length && !stopped; idx++) {
       const combo = combos[idx];
+      if (idx > 0 && delaySec > 0) {
+        let ms = delaySec * 1000 * (0.6 + Math.random() * 0.8);
+        idx % 8 === 0 && (ms += 20000 + Math.random() * 20000);
+        progress(idx, combo, `Pausa de ${Math.round(ms / 1000)}s para evitar bloqueio...`);
+        const t0 = Date.now();
+        await sleep(ms);
+        tPause += Date.now() - t0;
+        if (stopped) break;
+      }
       progress(idx, combo, "Abrindo busca...");
+      let t0 = Date.now();
       await gotoAndWait(gridUrl(combo.term, combo.place, zoom));
       let hasFeed = false;
-      for (let t = 0; t < 35 && !stopped && !hasFeed; t++) {
+      let blocked = await onCaptcha();
+      for (let t = 0; t < 35 && !stopped && !hasFeed && !blocked; t++) {
         const ping = await sendTab({ action: "ping" });
         hasFeed = !!(ping && ping.hasFeed);
-        hasFeed || (await sleep(700));
+        hasFeed || ((blocked = await onCaptcha()), blocked || (await sleep(700)));
       }
-      if (!hasFeed) continue;
+      if (blocked) {
+        tNav += Date.now() - t0;
+        await waitCaptcha(idx, combo);
+        idx--;
+        continue;
+      }
+      if (!hasFeed) {
+        tNav += Date.now() - t0;
+        continue;
+      }
       await sleep(1500);
+      tNav += Date.now() - t0;
       progress(idx, combo, "Carregando todos os resultados...");
+      t0 = Date.now();
       await sendTab({ action: "preloadContent" });
+      tScroll += Date.now() - t0;
       progress(idx, combo, enrich ? "Extraindo e enriquecendo..." : "Extraindo...");
+      t0 = Date.now();
       const resp = await sendTab({ action: "getCompanies", enrich });
+      tExtract += Date.now() - t0;
+      done++;
       ((resp && resp.companies) || []).forEach((c) => {
         const key =
           c["Place ID"] ||
           c["Google Maps URL"] ||
           `${c["Business Name"]}|${c.Address || ""}`;
-        const prev = unique.get(key);
-        if (prev) {
-          prev.Appearances += 1;
-        } else {
+        unique.has(key) ||
           unique.set(key, {
             ...c,
             "Search Term": combo.term,
             "Search Location": combo.place.label,
-            Appearances: 1,
           });
-        }
       });
     }
 
@@ -1093,6 +1131,8 @@ document.addEventListener("DOMContentLoaded", function () {
     r = !1;
     d();
     g = terms[0];
+    const total = Date.now() - runStartedAt;
+    runDetails = `${done} de ${combos.length} buscas${done ? ` · média ${fmtDur((total - tCaptcha) / done)} por busca` : ""} (navegação ${fmtDur(tNav)}, scroll ${fmtDur(tScroll)}, extração ${fmtDur(tExtract)}, pausas ${fmtDur(tPause)}${tCaptcha ? `, captcha ${fmtDur(tCaptcha)}` : ""})`;
     const all = Array.from(unique.values());
     all.length ? be(all, stopped) : ge(stopped ? "Busca cancelada." : "No companies found.");
   }
@@ -1105,6 +1145,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const o = (function (e) {
       return e.map((e) => {
         const t = { ...e };
+        ["Place ID", "Latitude", "Longitude", "Review Snippet", "Appearances"].forEach(
+          (k) => delete t[k],
+        );
         if (t["Review Count"]) {
           const e = String(t["Review Count"])
               .replace(/^\(/, "")
@@ -1118,7 +1161,13 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     })(e);
     m = o;
-    chrome.storage.local.set({ lastResults: { items: o, query: g, savedAt: Date.now() } });
+    if (runStartedAt) {
+      runInfo = `⏱ Tempo total: ${fmtDur(Date.now() - runStartedAt)}${runDetails ? " · " + runDetails : ""}`;
+      runStartedAt = null;
+      runDetails = "";
+      clearInterval(tickTimer);
+    }
+    chrome.storage.local.set({ lastResults: { items: o, query: g, savedAt: Date.now(), runInfo } });
     const s = ye(o);
     p = s;
     const i = he(o, s),
@@ -1132,7 +1181,7 @@ document.addEventListener("DOMContentLoaded", function () {
             `<option value="${e.listId}">${xe(e.name)} (${e.itemCount} items)</option>`,
         )
         .join("");
-    let u = `\n      <div class="results-header fade-in">\n        <div class="results-info">\n          <span class="material-symbols-outlined" aria-hidden="true">analytics</span>\n          <span>Found <strong>${e.length}</strong> companies with <strong>${s.length}</strong> data fields ${d}</span>\n        </div>\n        <div class="results-actions">\n          <div class="dropdown">\n            <button id="copyAsButton" class="btn btn-success dropdown-toggle" aria-label="Copy data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>\n              <span>Copy As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="copyAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="copy-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-excel">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (TSV)</span>\n              </button>\n            </div>\n          </div>\n\n          <div class="dropdown">\n            <button id="downloadAsButton" class="btn dropdown-toggle" aria-label="Download data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">download</span>\n              <span>Download As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="downloadAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="download-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-xlsx">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (XLSX)</span>\n              </button>\n            </div>\n          </div>\n        </div>\n      </div>\n\n      <div class="list-selector-row fade-in">\n        <label for="listSelector">\n          <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">playlist_add</span>\n          Save to List:\n        </label>\n        <select class="list-selector" id="listSelector">\n          <option value="">Select a list...</option>\n          ${c}\n        </select>\n        <button class="btn-new-list" id="newListFromResults">\n          <span class="material-symbols-outlined">add</span>\n          New List\n        </button>\n        <button class="btn btn-primary btn-small btn-add-to-list" id="addToListBtn" ${f ? "" : "disabled"}>\n          <span class="material-symbols-outlined">playlist_add_check</span>\n          Add to List\n        </button>\n      </div>\n\n      <div class="columns-info fade-in">\n        <strong>Data Fields:</strong> ${s.join(", ")}\n      </div>\n\n      <div class="view-tabs fade-in" role="tablist" aria-label="Data view options">\n        <button id="tableViewTab" class="tab-button active" role="tab" aria-selected="true" aria-controls="tableView">\n          <span class="material-symbols-outlined" aria-hidden="true">table_chart</span>\n          <span>Table View</span>\n        </button>\n        <button id="jsonViewTab" class="tab-button" role="tab" aria-selected="false" aria-controls="jsonView">\n          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n          <span>JSON View</span>\n        </button>\n      </div>\n\n      <div id="viewContent" class="view-content fade-in">\n        <div id="tableView" class="view-panel active" role="tabpanel" aria-labelledby="tableViewTab">\n          <div class="table-container">\n            <div class="table-wrapper results-table-container">\n              ${l}\n            </div>\n          </div>\n        </div>\n        <div id="jsonView" class="view-panel" role="tabpanel" aria-labelledby="jsonViewTab" hidden>\n          <div class="json-container">\n            <pre class="json-display"><code>${xe(r)}</code></pre>\n          </div>\n        </div>\n      </div>\n    `;
+    let u = `\n      <div class="results-header fade-in">\n        <div class="results-info">\n          <span class="material-symbols-outlined" aria-hidden="true">analytics</span>\n          <span>Found <strong>${e.length}</strong> companies with <strong>${s.length}</strong> data fields ${d}</span>${runInfo ? `<br><small>${xe(runInfo)}</small>` : ""}\n        </div>\n        <div class="results-actions">\n          <div class="dropdown">\n            <button id="copyAsButton" class="btn btn-success dropdown-toggle" aria-label="Copy data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>\n              <span>Copy As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="copyAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="copy-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-excel">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (TSV)</span>\n              </button>\n            </div>\n          </div>\n\n          <div class="dropdown">\n            <button id="downloadAsButton" class="btn dropdown-toggle" aria-label="Download data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">download</span>\n              <span>Download As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="downloadAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="download-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-xlsx">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (XLSX)</span>\n              </button>\n            </div>\n          </div>\n        </div>\n      </div>\n\n      <div class="list-selector-row fade-in">\n        <label for="listSelector">\n          <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">playlist_add</span>\n          Save to List:\n        </label>\n        <select class="list-selector" id="listSelector">\n          <option value="">Select a list...</option>\n          ${c}\n        </select>\n        <button class="btn-new-list" id="newListFromResults">\n          <span class="material-symbols-outlined">add</span>\n          New List\n        </button>\n        <button class="btn btn-primary btn-small btn-add-to-list" id="addToListBtn" ${f ? "" : "disabled"}>\n          <span class="material-symbols-outlined">playlist_add_check</span>\n          Add to List\n        </button>\n      </div>\n\n      <div class="columns-info fade-in">\n        <strong>Data Fields:</strong> ${s.join(", ")}\n      </div>\n\n      <div class="view-tabs fade-in" role="tablist" aria-label="Data view options">\n        <button id="tableViewTab" class="tab-button active" role="tab" aria-selected="true" aria-controls="tableView">\n          <span class="material-symbols-outlined" aria-hidden="true">table_chart</span>\n          <span>Table View</span>\n        </button>\n        <button id="jsonViewTab" class="tab-button" role="tab" aria-selected="false" aria-controls="jsonView">\n          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n          <span>JSON View</span>\n        </button>\n      </div>\n\n      <div id="viewContent" class="view-content fade-in">\n        <div id="tableView" class="view-panel active" role="tabpanel" aria-labelledby="tableViewTab">\n          <div class="table-container">\n            <div class="table-wrapper results-table-container">\n              ${l}\n            </div>\n          </div>\n        </div>\n        <div id="jsonView" class="view-panel" role="tabpanel" aria-labelledby="jsonViewTab" hidden>\n          <div class="json-container">\n            <pre class="json-display"><code>${xe(r)}</code></pre>\n          </div>\n        </div>\n      </div>\n    `;
     ((n.innerHTML = u),
       (t.style.display = "inline-flex"),
       Le(),
@@ -1341,19 +1390,15 @@ document.addEventListener("DOMContentLoaded", function () {
         "Sponsored",
         "Category",
         "Secondary Categories",
-        "Rating",
-        "Review Count",
-        "Phone Number",
         "Website",
         "Address",
         "Google Maps URL",
-        "Place ID",
-        "Latitude",
-        "Longitude",
+        "Phone Number",
+        "Rating",
+        "Review Count",
         "Search Term",
         "Search Location",
-        "Appearances",
-        "Price Range",
+        "Extraction Date",
       ].forEach((e) => {
         t.has(e) && (n.push(e), t.delete(e));
       }),

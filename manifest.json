@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SmartScraper",
-  "version": "1.0.0",
-  "description": "Extract business data dynamically",
+  "version": "1.1.0",
+  "description": "Extract Google Maps business data",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",
@@ -13,7 +13,8 @@
     "activeTab",
     "tabs",
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "sidePanel"
   ],
   "action": {
     "default_icon": {
@@ -48,5 +49,8 @@
         "<all_urls>"
       ]
     }
-  ]
+  ],
+  "side_panel": {
+    "default_path": "src/window/window.html"
+  }
 }

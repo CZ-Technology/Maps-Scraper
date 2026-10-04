@@ -4,14 +4,18 @@ Extensão Chrome (Manifest V3) que extrai empresas do Google Maps. Tudo roda no 
 
 ## Instalação
 1. `chrome://extensions` → ativar **Modo do desenvolvedor**.
-2. **Carregar sem compactação** → selecionar esta pasta.
-3. Abrir uma busca no Google Maps e clicar no ícone da extensão.
+2. **Carregar sem compactação** → selecionar esta pasta (ao atualizar, clicar em recarregar; a versão exibida vem do `manifest.json`).
+3. Abrir uma busca no Google Maps e clicar no ícone: o painel abre **fixo à direita (Side Panel)**, dividindo a tela com o Maps. Em navegadores sem Side Panel, abre em janela.
+
+## Versionamento
+Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.1.0**.
 
 ## Recursos
-- Colunas: Position, Organic Rank, Business Name, Sponsored, Category, Secondary Categories, Rating, Review Count, Phone Number, Website, Address, Google Maps URL, Place ID, Latitude, Longitude, Search Term, Search Location, Appearances.
-- **Busca em grade:** vários termos × vários locais, com raio de ação (km) e espaçamento entre pontos; resultados unificados sem duplicados.
-- **Enriquecer dados:** abre a página de cada empresa para obter categorias secundárias, site, telefone e coordenadas (mais lento; depende de formato interno do Google, pode falhar).
-- **Persistência local:** última extração e listas salvas ficam em `chrome.storage.local`.
+- Colunas: Position, Organic Rank, Business Name, Sponsored, Category, Secondary Categories, Website, Address, Google Maps URL, Phone Number, Rating, Review Count, Search Term, Search Location, Extraction Date.
+- **Busca em grade:** vários termos × vários locais, com raio (km), espaçamento, zoom e pausa aleatória entre buscas; resultados unificados sem duplicados. Se o Google mostrar CAPTCHA, resolva na aba do Maps e a busca retoma sozinha.
+- **Enriquecer dados:** consulta o endpoint interno de busca do Maps (mesmo que a página usa) para trazer categorias secundárias, endereço completo, site e telefone. Depende de formato não documentado do Google; se mudar, as colunas ficam vazias.
+- **Cronômetro:** tempo decorrido ao vivo e, ao final, tempo total com média por busca e divisão (navegação, scroll, extração, pausas, captcha).
+- **Persistência local:** última extração e listas salvas ficam em `chrome.storage.local` (nada sai do navegador).
 - Exportação: CSV, JSON, XLSX.
 
 ## Estrutura

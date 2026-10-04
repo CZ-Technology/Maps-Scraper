@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", function () {
       .map((e) => {
         const t = new Date(e.createdAt).toLocaleDateString(),
           n = new Date(e.expiresAt).toLocaleDateString();
-        return `\n        <div class="list-accordion-item" data-list-id="${e.listId}">\n          <div class="list-accordion-header" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n            <div class="list-accordion-toggle">\n              <span class="material-symbols-outlined">chevron_right</span>\n            </div>\n            <div class="list-accordion-info">\n              <div class="list-accordion-name">${xe(e.name)}</div>\n              <div class="list-accordion-meta">\n                <span><span class="material-symbols-outlined">inventory_2</span> ${e.itemCount} items</span>\n                <span><span class="material-symbols-outlined">event</span> ${t}</span>\n              </div>\n            </div>\n            <div class="list-accordion-actions" onclick="event.stopPropagation();">\n              <div class="accordion-export-dropdown">\n                <button class="btn-icon" title="Export list" data-action="export-toggle" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">download</span>\n                </button>\n                <div class="accordion-export-menu" data-list-id="${e.listId}">\n                  <button data-action="export" data-format="csv" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">CSV</button>\n                  <button data-action="export" data-format="json" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">JSON</button>\n                  <button data-action="export" data-format="xlsx" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">Excel</button>\n                </div>\n              </div>\n              <button class="btn-icon btn-danger" title="Delete list" data-action="delete" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n                <span class="material-symbols-outlined">delete</span>\n              </button>\n            </div>\n          </div>\n          <div class="list-accordion-content" data-list-id="${e.listId}">\n            <div class="list-accordion-loading">\n              <div class="spinner"></div>\n              <span>Loading items...</span>\n            </div>\n          </div>\n        </div>\n      `;
+        return `\n        <div class="list-accordion-item" data-list-id="${e.listId}">\n          <div class="list-accordion-header" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n            <div class="list-accordion-toggle">\n              <span class="material-symbols-outlined">chevron_right</span>\n            </div>\n            <div class="list-accordion-info">\n              <div class="list-accordion-name">${xe(e.name)}</div>\n              <div class="list-accordion-meta">\n                <span><span class="material-symbols-outlined">inventory_2</span> ${e.itemCount} items</span>\n                <span><span class="material-symbols-outlined">event</span> ${t}</span>\n              </div>\n              ${e.runInfo ? `<div class="list-accordion-meta"><span>${xe(e.runInfo)}</span></div>` : ""}\n            </div>\n            <div class="list-accordion-actions" onclick="event.stopPropagation();">\n              <div class="accordion-export-dropdown">\n                <button class="btn-icon" title="Export list" data-action="export-toggle" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">download</span>\n                </button>\n                <div class="accordion-export-menu" data-list-id="${e.listId}">\n                  <button data-action="export" data-format="csv" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">CSV</button>\n                  <button data-action="export" data-format="json" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">JSON</button>\n                  <button data-action="export" data-format="xlsx" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">Excel</button>\n                </div>\n              </div>\n              <button class="btn-icon btn-danger" title="Delete list" data-action="delete" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n                <span class="material-symbols-outlined">delete</span>\n              </button>\n            </div>\n          </div>\n          <div class="list-accordion-content" data-list-id="${e.listId}">\n            <div class="list-accordion-loading">\n              <div class="spinner"></div>\n              <span>Loading items...</span>\n            </div>\n          </div>\n        </div>\n      `;
       })
       .join("");
     ((e.innerHTML = `<div class="list-accordion">${a}</div>`),
@@ -740,6 +740,7 @@ document.addEventListener("DOMContentLoaded", function () {
               runStartedAt = Date.now();
               runInfo = "";
               runDetails = "";
+              runLabel = "";
               startTicker();
               if (gridSpec()) return void runGrid(gridSpec());
               const s = a.checked;
@@ -896,6 +897,7 @@ document.addEventListener("DOMContentLoaded", function () {
     runStartedAt = null,
     runInfo = "",
     runDetails = "",
+    runLabel = "",
     tickTimer = null;
   function fmtDur(ms) {
     const sec = Math.round(ms / 1000);
@@ -925,6 +927,81 @@ document.addEventListener("DOMContentLoaded", function () {
       `${lastResults.items.length} empresas da última extração (${new Date(lastResults.savedAt).toLocaleString()}).`,
     );
   }, 1500);
+  async function autoSave(items) {
+    try {
+      const label = runLabel || g;
+      const name = `${label} · ${new Date().toLocaleString("pt-BR")}`;
+      const list = await window.ListsAPI.createList(null, null, name, { runInfo });
+      const res = await window.ListsAPI.addItemsToList(null, null, list.listId, items);
+      await C();
+      k("success", "Salvo no histórico", `${res.added} empresas salvas automaticamente neste navegador.`);
+    } catch (err) {
+      console.error("Auto-save failed:", err);
+      k("error", "Falha ao salvar", err.message || "Não foi possível salvar no histórico.");
+    }
+  }
+  const GRID_PRESETS = {
+    tiny: { radius: 0, step: 3, zoom: 13 },
+    small: { radius: 3, step: 3, zoom: 14 },
+    medium: { radius: 5, step: 3, zoom: 14 },
+    large: { radius: 8, step: 3, zoom: 14 },
+    metro: { radius: 12, step: 3, zoom: 14 },
+  };
+  const gridEl = (id) => document.getElementById(id);
+  function countGridPoints(radius, step) {
+    if (radius <= 0) return 1;
+    const n = Math.floor(radius / step);
+    let c = 0;
+    for (let y = -n; y <= n; y++)
+      for (let x = -n; x <= n; x++) Math.hypot(x * step, y * step) <= radius + 1e-9 && c++;
+    return c;
+  }
+  function updateGridHint() {
+    const hint = gridEl("gridHint");
+    if (!hint) return;
+    const count = (id) => gridEl(id).value.split("\n").map((s) => s.trim()).filter(Boolean).length;
+    const radius = parseFloat(gridEl("gridRadius").value) || 0;
+    const step = Math.max(0.5, parseFloat(gridEl("gridStep").value) || 3);
+    const zoom = parseInt(gridEl("gridZoom").value, 10) || 14;
+    const points = countGridPoints(radius, step);
+    const searches = points * Math.max(count("gridTerms"), 1) * Math.max(count("gridLocations"), 1);
+    const perSearch = gridEl("fastMode").checked ? 16000 : 48000;
+    const mpp = (156543 * 0.92) / Math.pow(2, zoom);
+    const viewKm = ((1024 * mpp) / 1000).toFixed(0);
+    const viewKmH = ((768 * mpp) / 1000).toFixed(0);
+    const maxStep = 0.7 * ((768 * mpp) / 1000);
+    const lines = [{ t: `≈ ${points} ponto(s) · ${searches} busca(s) · ~${fmtDur(searches * perSearch)} (estimado) · área visível ~${viewKm}×${viewKmH} km`, w: false }];
+    radius > 0 && step > maxStep && lines.push({ t: `Espaçamento de ${step} km é maior que ~${maxStep.toFixed(1)} km (70% da área visível no zoom ${zoom}): pode deixar buracos entre os pontos.`, w: true });
+    radius > 0 && step > radius && lines.push({ t: "Espaçamento maior que o raio: só o ponto central será pesquisado.", w: true });
+    searches > 40 && lines.push({ t: `${searches} buscas é bastante: considere reduzir raio, termos ou usar zonas/bairros.`, w: true });
+    zoom < 12 && lines.push({ t: "Zoom abaixo de 12 enxerga uma área enorme, mas cada busca devolve no máximo ~120 resultados: vai perder empresas.", w: true });
+    zoom > 15 && step > 1.5 && lines.push({ t: "Zoom acima de 15 enxerga pouca área; use espaçamento menor (≤ 1,5 km) ou reduza o zoom.", w: true });
+    hint.innerHTML = lines.map((l) => `<div${l.w ? ' class="warn"' : ""}>${l.w ? "⚠ " : ""}${xe(l.t)}</div>`).join("");
+  }
+  function applyGridPreset(key) {
+    const p = GRID_PRESETS[key];
+    if (!p) return;
+    gridEl("gridRadius").value = p.radius;
+    gridEl("gridStep").value = p.step;
+    gridEl("gridZoom").value = p.zoom;
+    gridEl("gridPreset").value = key;
+    updateGridHint();
+  }
+  gridEl("gridPreset").addEventListener("change", (ev) => applyGridPreset(ev.target.value));
+  gridEl("gridPopulation").addEventListener("input", (ev) => {
+    const pop = parseInt(ev.target.value, 10);
+    if (!pop) return;
+    applyGridPreset(pop < 30000 ? "tiny" : pop < 100000 ? "small" : pop < 300000 ? "medium" : pop < 1000000 ? "large" : "metro");
+  });
+  ["gridRadius", "gridStep", "gridZoom"].forEach((id) =>
+    gridEl(id).addEventListener("input", () => {
+      gridEl("gridPreset").value = "custom";
+      updateGridHint();
+    }),
+  );
+  ["gridTerms", "gridLocations"].forEach((id) => gridEl(id).addEventListener("input", updateGridHint));
+  gridEl("fastMode").addEventListener("change", updateGridHint);
+  updateGridHint();
   function gridSpec() {
     const lines = (id) =>
       document
@@ -977,6 +1054,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const step = Math.max(0.5, parseFloat(document.getElementById("gridStep").value) || 3);
     const enrich = document.getElementById("enrichDetails").checked;
     const fast = document.getElementById("fastMode").checked;
+    runLabel = terms.join(", ") + (locs.some(Boolean) ? " — " + locs.filter(Boolean).join("; ") : "");
     const unique = new Map();
     let stopped = false;
     const gotoAndWait = (url) =>
@@ -1060,7 +1138,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const tab = await new Promise((res) => chrome.tabs.get(i, res));
       return !!(tab && tab.url && /google\.[a-z.]+\/sorry\//i.test(tab.url));
     };
-    const delaySec = Math.max(0, parseFloat(document.getElementById("gridDelay").value) || 0);
+    let delaySec = 0;
     let tNav = 0, tScroll = 0, tExtract = 0, tPause = 0, tCaptcha = 0, done = 0, fastFallbacks = 0;
     const waitCaptcha = async (idx, combo) => {
       const t0 = Date.now();
@@ -1096,6 +1174,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (blocked) {
         tNav += Date.now() - t0;
         await waitCaptcha(idx, combo);
+        delaySec = Math.max(delaySec, 5);
         idx--;
         continue;
       }
@@ -1173,6 +1252,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     })(e);
     m = o;
+    const freshRun = !!runStartedAt;
     if (runStartedAt) {
       runInfo = `⏱ Tempo total: ${fmtDur(Date.now() - runStartedAt)}${runDetails ? " · " + runDetails : ""}`;
       runStartedAt = null;
@@ -1180,6 +1260,7 @@ document.addEventListener("DOMContentLoaded", function () {
       clearInterval(tickTimer);
     }
     chrome.storage.local.set({ lastResults: { items: o, query: g, savedAt: Date.now(), runInfo } });
+    freshRun && autoSave(o);
     const s = ye(o);
     p = s;
     const i = he(o, s),

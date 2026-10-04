@@ -2368,6 +2368,15 @@
       .table-wrapper, .results-table-container { overflow-x: auto; }
       .data-table th, .data-table td { font-size: var(--font-size-xs); padding: var(--spacing-xs) var(--spacing-sm); }
     }
+
+    /* ==================== AUTO-SAVE: sem seleção manual de lista ==================== */
+    .list-selector-row, #createNewListBtn { display: none !important; }
+    .grid-hint { margin: var(--spacing-sm) 0; font-size: var(--font-size-sm); color: var(--color-on-surface-variant); }
+    .grid-hint .warn { color: var(--color-warning-dark); font-weight: 500; }
+    .grid-ref { margin-top: var(--spacing-sm); }
+    .grid-ref summary { cursor: pointer; font-size: var(--font-size-sm); font-weight: 500; }
+    .grid-ref-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-xs); margin-top: var(--spacing-sm); }
+    .grid-ref-table th, .grid-ref-table td { border: 1px solid var(--color-outline); padding: var(--spacing-xs); text-align: left; }
   </style>
 </head>
 <body>
@@ -2459,12 +2468,29 @@
             <summary>Busca em grade (vários termos × vários locais)</summary>
             <p class="grid-help">
               Preencha termos e locais (centros). Com um raio, o scraper cobre o círculo com vários pontos espaçados e junta tudo sem duplicados.
-              Deixe em branco para extrair só a página atual do Maps.
+              Deixe em branco para extrair só a página atual do Maps. Cada extração é salva automaticamente no histórico (neste navegador).
             </p>
             <label class="grid-label" for="gridTerms">Termos (um por linha)</label>
             <textarea class="grid-input" id="gridTerms" rows="3" placeholder="dentista&#10;clínica odontológica"></textarea>
             <label class="grid-label" for="gridLocations">Locais (um por linha: bairro/cidade ou lat,lng)</label>
             <textarea class="grid-input" id="gridLocations" rows="3" placeholder="Zona Norte, Londrina&#10;-23.3045,-51.1696"></textarea>
+            <div class="grid-fields">
+              <div class="grid-field">
+                <label class="grid-label" for="gridPreset">Porte da cidade</label>
+                <select class="grid-input" id="gridPreset">
+                  <option value="custom">Personalizado</option>
+                  <option value="tiny">Muito pequena (&lt; 30 mil)</option>
+                  <option value="small">Pequena (30–100 mil)</option>
+                  <option value="medium">Média (100–300 mil)</option>
+                  <option value="large">Grande (300 mil–1 mi)</option>
+                  <option value="metro">Metrópole (&gt; 1 mi)</option>
+                </select>
+              </div>
+              <div class="grid-field">
+                <label class="grid-label" for="gridPopulation">ou população (hab.)</label>
+                <input class="grid-input" type="number" id="gridPopulation" min="0" step="1000" placeholder="ex.: 156000">
+              </div>
+            </div>
             <div class="grid-fields">
               <div class="grid-field">
                 <label class="grid-label" for="gridRadius">Raio (km)</label>
@@ -2478,12 +2504,22 @@
                 <label class="grid-label" for="gridZoom">Zoom</label>
                 <input class="grid-input" type="number" id="gridZoom" value="14" min="10" max="17">
               </div>
-              <div class="grid-field">
-                <label class="grid-label" for="gridDelay">Pausa entre buscas (s)</label>
-                <input class="grid-input" type="number" id="gridDelay" value="5" min="0" max="120" step="1">
-              </div>
             </div>
-            <p class="grid-help">Raio 0 = só o ponto. Zoom 14 ≈ bairro, 12 ≈ cidade. A pausa (com variação aleatória) reduz o risco de CAPTCHA; se aparecer, resolva na aba do Maps e a busca retoma sozinha.</p>
+            <div id="gridHint" class="grid-hint" aria-live="polite"></div>
+            <details class="grid-ref">
+              <summary>Tabela de referência (porte × configuração)</summary>
+              <table class="grid-ref-table">
+                <thead><tr><th>Porte</th><th>Habitantes</th><th>Raio</th><th>Espaç.</th><th>Zoom</th><th>Pontos</th></tr></thead>
+                <tbody>
+                  <tr><td>Muito pequena</td><td>&lt; 30 mil</td><td>0 (só centro)</td><td>–</td><td>13</td><td>1</td></tr>
+                  <tr><td>Pequena</td><td>30–100 mil</td><td>3 km</td><td>3 km</td><td>14</td><td>5</td></tr>
+                  <tr><td>Média</td><td>100–300 mil</td><td>5 km</td><td>3 km</td><td>14</td><td>9</td></tr>
+                  <tr><td>Grande</td><td>300 mil–1 mi</td><td>8 km</td><td>3 km</td><td>14</td><td>21</td></tr>
+                  <tr><td>Metrópole</td><td>&gt; 1 mi</td><td>12 km</td><td>3 km</td><td>14</td><td>49</td></tr>
+                </tbody>
+              </table>
+              <p class="grid-help">Ponto de partida, não regra: cada busca devolve no máximo ~120 resultados, então bairros densos pedem espaçamento menor ou zoom maior. Em metrópoles, rode por zona/bairro (um local por linha) em vez de um raio gigante. Zoom 14 enxerga ~8 × 6 km; 13, ~17 × 12 km (ordem de grandeza, perto do Rio).</p>
+            </details>
           </details>
         </div>
 
@@ -2523,7 +2559,7 @@
         <div class="saved-lists-header">
           <h3>
             <span class="material-symbols-outlined">folder_special</span>
-            My Saved Lists
+            Histórico de extrações
             <span class="saved-lists-count" id="savedListsCount"></span>
           </h3>
           <div class="daily-usage-indicator" id="dailyUsageIndicator" style="display: none;" title="Daily usage resets at midnight UTC">

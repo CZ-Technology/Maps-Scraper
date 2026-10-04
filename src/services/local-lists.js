@@ -21,6 +21,7 @@ function normalizeList(row) {
     itemCount: row.itemCount,
     createdAt: new Date(row.createdAt),
     updatedAt: new Date(row.updatedAt),
+    runInfo: row.runInfo || '',
   };
 }
 
@@ -36,9 +37,9 @@ function generateDedupeKey(item) {
   ].join('|');
 }
 
-async function createList(_token, _userId, name) {
+async function createList(_token, _userId, name, extra = {}) {
   const now = new Date().toISOString();
-  const row = { id: crypto.randomUUID(), name, itemCount: 0, createdAt: now, updatedAt: now };
+  const row = { id: crypto.randomUUID(), name, itemCount: 0, createdAt: now, updatedAt: now, runInfo: extra.runInfo || '' };
   const lists = await readLists();
   lists.unshift(row);
   await writeLists(lists);

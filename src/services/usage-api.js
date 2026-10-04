@@ -14,14 +14,25 @@ async function addItemsToList(accessToken, userId, listId, items) {
   const { url, anonKey } = window.supabaseConfig;
   const headers = {
     'apikey': anonKey,
-    'Authorization': `Bearer ${accessToken}`,
+    'Authorization': `Bearer ${accessToken || anonKey}`,
     'Content-Type': 'application/json',
   };
 
   // Get existing dedupe keys for this list
-  const existRes = await fetch(`${url}/rest/v1/list_items?list_id=eq.${listId}&select=dedupe_key`, { headers });
-  const existingRows = await existRes.json();
-  const existingKeys = new Set(existingRows.map(r => r.dedupe_key));
+  let existingKeys = new Set();
+  try {
+    const existRes = await fetch(`${url}/rest/v1/list_items?list_id=eq.${listId}&select=dedupe_key`, { headers });
+    if (existRes.ok) {
+      const existingRows = await existRes.json();
+      existingKeys = new Set(existingRows.map(r => r.dedupe_key));
+      console.log(`Fetched ${existingKeys.size} existing dedupe keys for list ${listId}`);
+    } else {
+      const err = await existRes.json().catch(() => ({}));
+      console.warn('Failed to fetch existing keys (might be a new list):', err);
+    }
+  } catch (err) {
+    console.error('Exception fetching existing keys:', err);
+  }
 
   // Get current item_count
   const listRes = await fetch(`${url}/rest/v1/lists?id=eq.${listId}`, { headers });
@@ -54,23 +65,62 @@ async function addItemsToList(accessToken, userId, listId, items) {
 
   // Batch upsert
   let added = 0;
+  console.log('Attempting to add items to list:', { listId, userId, itemsCount: items.length, newRowsCount: newRows.length });
+  
+  if (newRows.length === 0) {
+    console.log('No new items to add (all duplicates or empty input).');
+  }
+
   for (let i = 0; i < newRows.length; i += 500) {
     const batch = newRows.slice(i, i + 500);
-    const res = await fetch(`${url}/rest/v1/list_items`, {
-      method: 'POST',
-      headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(batch),
-    });
-    if (res.ok || res.status === 201) added += batch.length;
+    console.log(`Sending batch ${i/500 + 1}:`, batch);
+    try {
+      const res = await fetch(`${url}/rest/v1/list_items`, {
+        method: 'POST',
+        headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(batch),
+      });
+      
+      if (res.ok || res.status === 201) {
+        added += batch.length;
+        console.log(`Batch ${i/500 + 1} added successfully.`);
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        console.error(`Failed to add batch ${i/500 + 1}:`, {
+          status: res.status,
+          statusText: res.statusText,
+          error: errorData
+        });
+      }
+    } catch (err) {
+      console.error(`Exception during batch ${i/500 + 1} insertion:`, err);
+    }
   }
 
   // Update list metadata
   if (added > 0) {
-    await fetch(`${url}/rest/v1/lists?id=eq.${listId}`, {
-      method: 'PATCH',
-      headers,
-      body: JSON.stringify({ item_count: currentCount + added, updated_at: new Date().toISOString() }),
-    });
+    console.log(`Updating list metadata for ${listId} with added count: ${added}. New total: ${currentCount + added}`);
+    try {
+      const res = await fetch(`${url}/rest/v1/lists?id=eq.${listId}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ 
+          item_count: currentCount + added, 
+          updated_at: new Date().toISOString() 
+        }),
+      });
+      if (res.ok) {
+        console.log('List metadata updated successfully');
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        console.error('Failed to update list metadata:', {
+          status: res.status,
+          error: errorData
+        });
+      }
+    } catch (err) {
+      console.error('Exception during list metadata update:', err);
+    }
   }
 
   return { added, duplicates, limitExceeded: 0, remaining: 999999 };

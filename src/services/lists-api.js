@@ -2,7 +2,7 @@ function sbHeaders(accessToken, extra = {}) {
   const { anonKey } = window.supabaseConfig;
   return {
     'apikey': anonKey,
-    'Authorization': `Bearer ${accessToken}`,
+    'Authorization': `Bearer ${accessToken || anonKey}`,
     'Content-Type': 'application/json',
     ...extra,
   };

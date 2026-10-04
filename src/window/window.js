@@ -1,1 +1,1560 @@
-document.addEventListener("DOMContentLoaded",function(){const e=document.getElementById("extract"),t=document.getElementById("clearResults"),n=document.getElementById("results"),a=document.getElementById("scrapeAllPages"),o=document.getElementById("paginationWarning"),s=document.getElementById("themeToggle");let i=null,r=!1;const l=e.innerHTML;function d(){e.classList.remove("btn-danger"),e.classList.add("btn-primary"),e.innerHTML=l,e.setAttribute("aria-label","Start extraction"),e.disabled=!1}a.addEventListener("change",function(){this.checked?(o.style.display="flex",setTimeout(()=>{o.style.display="none"},5e3)):o.style.display="none"});let c=null,u="asc",m=[],p=[],g="business-data",b="table",y="",h=[],f=null,v=null,w=null,E=null,L=null;function k(e,t,n,a=null,o=null){const s=document.getElementById("toastContainer");if(!s)return;const i="toast-"+Date.now(),r=document.createElement("div");if(r.id=i,r.className=`toast toast-${e}`,r.innerHTML=`\n      <span class="material-symbols-outlined toast-icon">${{success:"check_circle",error:"error",info:"info"}[e]||"info"}</span>\n      <div class="toast-content">\n        <div class="toast-title">${xe(t)}</div>\n        <div class="toast-message">${xe(n)}</div>\n        ${a?`<button class="toast-action" data-action="toast-action">${xe(a)}</button>`:""}\n      </div>\n      <button class="toast-close" aria-label="Dismiss notification">\n        <span class="material-symbols-outlined">close</span>\n      </button>\n    `,r.querySelector(".toast-close").addEventListener("click",()=>{x(i)}),a&&o){const e=r.querySelector(".toast-action");e&&e.addEventListener("click",()=>{o(),x(i)})}s.appendChild(r),setTimeout(()=>{x(i)},5e3)}function x(e){const t=document.getElementById(e);t&&(t.classList.add("toast-hiding"),setTimeout(()=>{t.remove()},300))}let I="";const T=document.getElementById("signOutButton");async function S(){return window.supabaseConfig.anonKey}async function C(){if(w)try{const e=await S();if(!e)return console.log("No ID token available for loading lists"),void B();v=e;const t=await window.ListsAPI.getUserLists(e,w);h=t,console.log("Loaded user lists:",h.length),P(),B()}catch(e){console.error("Error loading user lists:",e),B()}}async function A(){const e=document.getElementById("dailyUsageIndicator"),t=document.getElementById("dailyUsageText");if(e&&t&&w)try{const n=await S();if(!n)return void(t.textContent="-- / -- today");const a=await window.ListsAPI.getDailyUsage(n,w),o=await window.ListsAPI.getDailyItemLimit(n),s=a.itemsAddedToday,i=a.remaining;t.textContent=`${s.toLocaleString()} / ${o.toLocaleString()} today`,e.classList.remove("near-limit","at-limit"),0===i?e.classList.add("at-limit"):i<.2*o&&e.classList.add("near-limit")}catch(e){console.error("Error fetching daily usage:",e),t.textContent="-- / -- today"}}T&&T.setAttribute("hidden",""),w=window.supabaseConfig.userId;C();A();const $={};function B(){const e=document.getElementById("savedListsContent"),t=document.getElementById("savedListsCount"),n=document.getElementById("savedListsLoading");if(!e)return;if(t&&(t.textContent=h.length>0?`(${h.length})`:""),n&&(n.style.display="none"),0===h.length)return void(e.innerHTML='\n        <div class="saved-lists-empty">\n          <span class="material-symbols-outlined">folder_off</span>\n          <p>No saved lists yet. Extract data and save to a list to get started.</p>\n        </div>\n      ');const a=h.map(e=>{const t=new Date(e.createdAt).toLocaleDateString(),n=new Date(e.expiresAt).toLocaleDateString();return`\n        <div class="list-accordion-item" data-list-id="${e.listId}">\n          <div class="list-accordion-header" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n            <div class="list-accordion-toggle">\n              <span class="material-symbols-outlined">chevron_right</span>\n            </div>\n            <div class="list-accordion-info">\n              <div class="list-accordion-name">${xe(e.name)}</div>\n              <div class="list-accordion-meta">\n                <span><span class="material-symbols-outlined">inventory_2</span> ${e.itemCount} items</span>\n                <span><span class="material-symbols-outlined">event</span> ${t}</span>\n                <span><span class="material-symbols-outlined">timer</span> Expires ${n}</span>\n              </div>\n            </div>\n            <div class="list-accordion-actions" onclick="event.stopPropagation();">\n              <div class="accordion-export-dropdown">\n                <button class="btn-icon" title="Export list" data-action="export-toggle" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">download</span>\n                </button>\n                <div class="accordion-export-menu" data-list-id="${e.listId}">\n                  <button data-action="export" data-format="csv" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">CSV</button>\n                  <button data-action="export" data-format="json" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">JSON</button>\n                  <button data-action="export" data-format="xlsx" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">Excel</button>\n                </div>\n              </div>\n              <button class="btn-icon btn-danger" title="Delete list" data-action="delete" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n                <span class="material-symbols-outlined">delete</span>\n              </button>\n            </div>\n          </div>\n          <div class="list-accordion-content" data-list-id="${e.listId}">\n            <div class="list-accordion-loading">\n              <div class="spinner"></div>\n              <span>Loading items...</span>\n            </div>\n          </div>\n        </div>\n      `}).join("");e.innerHTML=`<div class="list-accordion">${a}</div>`,document.querySelectorAll(".list-accordion-header").forEach(e=>{e.addEventListener("click",M)}),document.querySelectorAll('[data-action="export-toggle"]').forEach(e=>{e.addEventListener("click",function(e){e.stopPropagation();const t=this.getAttribute("data-list-id"),n=document.querySelector(`.accordion-export-menu[data-list-id="${t}"]`);document.querySelectorAll(".accordion-export-menu.show").forEach(e=>{e!==n&&e.classList.remove("show")}),n.classList.toggle("show")})}),document.querySelectorAll('[data-action="export"]').forEach(e=>{e.addEventListener("click",function(e){e.stopPropagation();const t=this.getAttribute("data-format");!async function(e,t,n){try{let a=$[e];if(!a){const t=await S();if(!t)throw new Error("Not authenticated");a=await window.ListsAPI.getAllListItems(t,w,e),$[e]=a}if(0===a.length)return void k("error","Export Failed","This list is empty.");const o=ye(a),s=t.toLowerCase().replace(/\s+/g,"_").replace(/[^a-z0-9_-]/g,"");switch(n){case"csv":Te(he(a,o),`${s}.csv`);break;case"json":Se(JSON.stringify(a,null,2),`${s}.json`);break;case"xlsx":Ce(a,o,`${s}.xlsx`)}k("success","Export Complete",`List exported as ${n.toUpperCase()}.`)}catch(e){console.error("Error exporting list:",e),k("error","Export Failed",e.message||"Failed to export list.")}}(this.getAttribute("data-list-id"),this.getAttribute("data-list-name"),t),this.closest(".accordion-export-menu").classList.remove("show")})}),document.querySelectorAll('.list-accordion-actions [data-action="delete"]').forEach(e=>{e.addEventListener("click",function(e){var t,n;e.stopPropagation(),t=this.getAttribute("data-list-id"),n=this.getAttribute("data-list-name"),E=t,L=n,K&&(document.getElementById("deleteListName").textContent=n,K.removeAttribute("hidden"))})}),document.addEventListener("click",function(){document.querySelectorAll(".accordion-export-menu.show").forEach(e=>{e.classList.remove("show")})})}async function M(e){const t=e.currentTarget,n=t.getAttribute("data-list-id"),a=t.closest(".list-accordion-item"),o=a.querySelector(".list-accordion-content");if(a.classList.contains("expanded"))a.classList.remove("expanded");else if(a.classList.add("expanded"),$[n])_(o,$[n]);else try{const e=await S();if(!e)throw new Error("Not authenticated");const t=await window.ListsAPI.getAllListItems(e,w,n);$[n]=t,_(o,t)}catch(e){console.error("Error loading list items:",e),o.innerHTML='\n        <div class="list-accordion-empty">\n          <span class="material-symbols-outlined">error</span>\n          Failed to load items. Please try again.\n        </div>\n      '}}function _(e,t){if(0===t.length)return void(e.innerHTML='\n        <div class="list-accordion-empty">\n          <span class="material-symbols-outlined">inbox</span>\n          This list is empty.\n        </div>\n      ');const n=ye(t),a=n.map(e=>`<th>${xe(e)}</th>`).join(""),o=t.map(e=>`<tr>${n.map(t=>{const n=e[t]||"";return"Google Maps URL"!==t&&"Website"!==t&&"Booking URL"!==t||!n?`<td>${xe(String(n))}</td>`:`<td><a href="${xe(String(n))}" target="_blank" rel="noopener noreferrer">Link</a></td>`}).join("")}</tr>`).join("");e.innerHTML=`\n      <div class="list-accordion-table-wrapper">\n        <table class="data-table">\n          <thead><tr>${a}</tr></thead>\n          <tbody>${o}</tbody>\n        </table>\n      </div>\n    `}function P(){document.querySelectorAll(".list-selector").forEach(e=>{const t=e.value;e.innerHTML='<option value="">Select a list...</option>',h.forEach(t=>{const n=document.createElement("option");n.value=t.listId,n.textContent=`${t.name} (${t.itemCount} items)`,e.appendChild(n)}),t&&h.some(e=>e.listId===t)&&(e.value=t)})}const D=document.getElementById("settingsToggle"),N=document.getElementById("settingsMenu");function j(){N&&(N.classList.remove("show"),D.setAttribute("aria-expanded","false"))}D&&N&&(D.addEventListener("click",function(e){e.stopPropagation(),N.classList.contains("show")?j():(N.classList.add("show"),D.setAttribute("aria-expanded","true"))}),document.addEventListener("click",function(e){N.contains(e.target)||D.contains(e.target)||j()}),document.addEventListener("keydown",function(e){"Escape"===e.key&&(j(),["supportModal","createListModal","deleteConfirmModal"].forEach(e=>{const t=document.getElementById(e);t&&!t.hasAttribute("hidden")&&t.setAttribute("hidden","")}))}));const H=document.getElementById("createNewListBtn");H&&H.addEventListener("click",function(){Y(!1)});const q=document.getElementById("supportButton"),R=document.getElementById("supportModal"),F=document.getElementById("closeSupportModal"),U=document.getElementById("closeSupportModalBtn"),O=document.getElementById("supportForm"),G=document.getElementById("submitSupportBtn");function V(){if(R){if(R.setAttribute("hidden",""),O){O.reset();const e=document.getElementById("supportEmail");e&&I&&(e.value=I)}const e=document.getElementById("supportFormError"),t=document.getElementById("supportFormSuccess");e&&(e.textContent=""),t&&(t.textContent="")}}q&&q.addEventListener("click",function(){if(j(),R){R.removeAttribute("hidden");const e=document.getElementById("supportEmail");e&&I&&(e.value=I)}}),F&&F.addEventListener("click",V),U&&U.addEventListener("click",V),R&&R.addEventListener("click",function(e){e.target===R&&V()}),const W=document.getElementById("createListModal"),X=document.getElementById("closeCreateListModal"),z=document.getElementById("closeCreateListModalBtn"),J=document.getElementById("createListForm"),Q=document.getElementById("submitCreateListBtn");function Y(e=!1){if(j(),W){W.removeAttribute("hidden"),document.getElementById("listName").value="",document.getElementById("createListError").textContent="";const t=document.getElementById("addCurrentResultsRow"),n=document.getElementById("addCurrentResults");m.length>0?(t.style.display="flex",n.checked=e):(t.style.display="none",n.checked=!1),document.getElementById("listName").focus()}}function Z(){W&&W.setAttribute("hidden","")}X&&X.addEventListener("click",Z),z&&z.addEventListener("click",Z),W&&W.addEventListener("click",function(e){e.target===W&&Z()}),J&&J.addEventListener("submit",async function(e){e.preventDefault();const t=document.getElementById("createListError"),n=Q.querySelector(".btn-text"),a=Q.querySelector(".btn-spinner"),o=document.getElementById("listName").value.trim(),s=document.getElementById("addCurrentResults").checked;if(o){n.style.display="none",a.style.display="inline-flex",Q.disabled=!0,t.textContent="";try{const e=await S();if(!e)throw new Error("Not authenticated");const t=await window.ListsAPI.createList(e,w,o);console.log("Created list:",t),h.unshift(t),P(),Z(),s&&m.length>0?await oe(t.listId,t.name):k("success","List Created",`"${o}" has been created successfully.`),await C()}catch(e){console.error("Error creating list:",e),t.textContent=e.message||"Failed to create list. Please try again."}n.style.display="inline",a.style.display="none",Q.disabled=!1}else t.textContent="Please enter a list name."});const K=document.getElementById("deleteConfirmModal"),ee=document.getElementById("closeDeleteConfirmModal"),te=document.getElementById("cancelDeleteBtn"),ne=document.getElementById("confirmDeleteBtn");function ae(){K&&(K.setAttribute("hidden",""),E=null,L=null)}async function oe(e,t){if(m&&0!==m.length)try{const n=await S();if(!n)throw new Error("Not authenticated");k("info","Adding to List",`Adding ${m.length} businesses to "${t}"...`);const a=await window.ListsAPI.addItemsToList(n,w,e,m),o=[];a.added>0&&o.push(`${a.added} added`),a.duplicates>0&&o.push(`${a.duplicates} duplicates skipped`),a.limitExceeded>0&&o.push(`${a.limitExceeded} exceeded daily limit`);const s=o.join(", ");delete $[e];const i=await window.ListsAPI.getDailyItemLimit(n);a.limitExceeded>0&&0===a.added?k("error","Daily Limit Reached",`You've reached your daily limit of ${i.toLocaleString()} leads. Try again tomorrow.`):a.limitExceeded>0?k("info","Partial Add",`${s}. Daily limit: ${i.toLocaleString()} leads.`,"View List",()=>{const t=document.querySelector(`.list-accordion-item[data-list-id="${e}"]`);t&&!t.classList.contains("expanded")&&t.querySelector(".list-accordion-header").click()}):k("success","Added to List",`${s}`,"View List",()=>{const t=document.querySelector(`.list-accordion-item[data-list-id="${e}"]`);t&&!t.classList.contains("expanded")&&t.querySelector(".list-accordion-header").click()}),await C(),A(),f=e}catch(e){console.error("Error adding to list:",e),k("error","Failed to Add",e.message||"Failed to add businesses to list.")}else k("error","No Data","No businesses to add to the list.")}function se(){const e=document.querySelector(".list-selector");if(!e)return;const t=e.value;if(!t)return void k("error","No List Selected","Please select a list or create a new one.");const n=h.find(e=>e.listId===t);n&&oe(t,n.name)}ee&&ee.addEventListener("click",ae),te&&te.addEventListener("click",ae),K&&K.addEventListener("click",function(e){e.target===K&&ae()}),ne&&ne.addEventListener("click",async function(){if(!E)return;const e=ne.querySelector(".btn-text"),t=ne.querySelector(".btn-spinner");e.style.display="none",t.style.display="inline-flex",ne.disabled=!0;try{const e=await S();if(!e)throw new Error("Not authenticated");await window.ListsAPI.deleteList(e,w,E),delete $[E],h=h.filter(e=>e.listId!==E),P(),k("success","List Deleted",`"${L}" has been deleted.`),ae(),B()}catch(e){console.error("Error deleting list:",e),k("error","Delete Failed",e.message||"Failed to delete list. Please try again.")}e.style.display="inline",t.style.display="none",ne.disabled=!1});const ie=localStorage.getItem("theme")||"light";function re(e){const t=s.querySelector(".material-symbols-outlined"),n=s.querySelector("span:last-child");"dark"===e?(t.textContent="light_mode",n.textContent="Light Mode",s.setAttribute("aria-label","Toggle light mode")):(t.textContent="dark_mode",n.textContent="Dark Mode",s.setAttribute("aria-label","Toggle dark mode"))}function le(e){return e&&(e.includes("google.com/maps")||e.includes("maps.google.com"))}function de(e=3,t=300){return new Promise(n=>{!async function a(o){chrome.tabs.query({windowType:"normal"},function(s){console.log(`Fallback search attempt ${o}/${e}, found ${s.length} tabs`);const i=s.find(e=>e.url&&le(e.url));if(i)return console.log("Found Google Maps tab as fallback:",i.id,i.url),void n(i);const r=s.find(e=>e.active&&e.url&&!e.url.includes("chrome-extension://"));if(r)return console.log("Found active non-extension tab as fallback:",r.id),void n(r);const l=s.find(e=>e.url&&!e.url.includes("chrome-extension://"));if(l)return console.log("Found non-extension tab as fallback:",l.id),void n(l);o<e?(console.log(`No suitable tab found, retrying in ${t}ms...`),setTimeout(()=>a(o+1),t)):(console.log("No suitable tab found after all retries"),n(null))})}(1)})}function ce(e){const t=document.getElementById("siteStatus"),n=document.getElementById("siteStatusText"),a=t.querySelector(".material-symbols-outlined");le(e)?(t.classList.remove("warning"),t.classList.add("ready"),a.textContent="check_circle",n.textContent="Google Maps",t.setAttribute("title","Connected to Google Maps - Ready to extract")):(t.classList.remove("ready"),t.classList.add("warning"),a.textContent="warning",n.textContent="Not on Google Maps",t.setAttribute("title","Warning: This tool works best on Google Maps"))}async function ue(){await new Promise(e=>setTimeout(e,200));const e=await de();e?(i=e.id,console.log("Using fallback tab:",i,e.url),ce(e.url),me(e.url)):(console.error("No suitable tab found"),ge("Could not connect to a tab. Please close this window, go to Google Maps, and click the extension icon again."),ce(null))}function me(e){const t=le(e);n.innerHTML=t?'\n        <div class="empty-state">\n          <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-success);">check_circle</span>\n          <h3>Ready to Extract Data</h3>\n          <p>Connected to Google Maps. Configure your extraction options above and click "Extract Business Data" to begin scraping.</p>\n        </div>\n      ':'\n        <div class="empty-state">\n          <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-secondary);">warning</span>\n          <h3>Warning: Not on Google Maps</h3>\n          <p>This tool is optimized for Google Maps. For best results, navigate to a Google Maps search page before extracting data.</p>\n          <p style="margin-top: var(--spacing-md); font-size: var(--font-size-sm); opacity: 0.8;">You can still try to extract data from the current page, but results may vary.</p>\n        </div>\n      '}document.documentElement.setAttribute("data-theme",ie),re(ie),s.addEventListener("click",function(e){e.stopPropagation();const t="dark"===document.documentElement.getAttribute("data-theme")?"light":"dark";document.documentElement.setAttribute("data-theme",t),localStorage.setItem("theme",t),re(t),j();const n=document.createElement("div");n.setAttribute("role","status"),n.setAttribute("aria-live","polite"),n.className="sr-only",n.textContent=("dark"===t?"Dark":"Light")+" mode enabled",document.body.appendChild(n),setTimeout(()=>n.remove(),1e3)}),setTimeout(()=>{!async function(){const e=await function(e=5,t=200){return new Promise(n=>{chrome.windows.getCurrent(async function(a){const o=`window_${a.id}_originalTab`;for(let a=0;a<e;a++){const s=(await chrome.storage.session.get(o))[o];if(s)return console.log("Retrieved original tab ID:",s,`(attempt ${a+1})`),void n(s);console.log(`Tab ID not found, retrying... (attempt ${a+1}/${e})`),await new Promise(e=>setTimeout(e,t))}const s=await chrome.storage.local.get("pendingOriginalTabId");if(s.pendingOriginalTabId)return console.log("Found pending tab ID in local storage:",s.pendingOriginalTabId),void n(s.pendingOriginalTabId);console.log("No tab ID found after all retries"),n(null)})})}();e?chrome.tabs.get(e,async function(t){if(chrome.runtime.lastError)console.error("Original tab no longer exists:",chrome.runtime.lastError),await ue();else if(t.url&&le(t.url))i=e,console.log("Connected to original Google Maps tab:",i,t.url),ce(t.url),me(t.url);else{console.log("Stored tab is not Google Maps, searching for Google Maps tab...");const n=await de();n&&le(n.url)?(i=n.id,console.log("Found Google Maps tab:",i,n.url),ce(n.url),me(n.url)):(i=e,console.log("No Google Maps tab found, using stored tab:",i,t.url),ce(t.url),me(t.url))}}):(console.log("No stored tab ID, trying fallback..."),await ue())}()},100),chrome.tabs.onActivated.addListener(function(e){chrome.tabs.get(e.tabId,function(t){chrome.runtime.lastError||t.url&&!t.url.includes("chrome-extension://")&&(ce(t.url),le(t.url)&&(i=e.tabId,console.log("Switched to Google Maps tab:",i)),0!==m.length||r||me(t.url))})}),chrome.tabs.onUpdated.addListener(function(e,t){t.url&&!t.url.includes("chrome-extension://")&&chrome.tabs.query({active:!0,currentWindow:!1},function(n){n.find(t=>t.id===e)&&(ce(t.url),le(t.url)&&(i=e),0!==m.length||r||me(t.url))})}),chrome.runtime.onMessage.addListener(function(e,t,n){if("preloadProgress"===e.action){const t=document.getElementById("preloadBusinessCount");t&&(t.textContent=`${e.businessCount} businesses found so far`)}}),e.addEventListener("click",function(){if(i)return r?(console.log("Stop button clicked - stopping extraction"),void(pe&&(pe(),pe=null))):void chrome.tabs.get(i,function(o){if(chrome.runtime.lastError)return console.error("Tab validation failed:",chrome.runtime.lastError),void ge("Original tab is no longer available. Please close this window and try again.");r=!0,t.style.display="none";const s=a.checked;console.log("Scrape all pages:",s),s?(e.classList.remove("btn-primary"),e.classList.add("btn-danger"),e.innerHTML='\n      <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>\n      <span>Stop Extracting Data</span>\n    ',e.setAttribute("aria-label","Stop extraction"),function(){r=!0;let e=!1;pe=()=>{console.log("Stop requested by user - sending stopPreload to content script"),e=!0,chrome.tabs.sendMessage(i,{action:"stopPreload"},()=>{chrome.runtime.lastError&&console.log("stopPreload message error (may be expected):",chrome.runtime.lastError.message)})},n.innerHTML='\n      <div class="progress-card fade-in" role="status" aria-live="polite">\n        <div class="progress-header">\n          <div class="spinner" aria-hidden="true"></div>\n          <h4>Loading all results...</h4>\n        </div>\n        <div class="progress-info">\n          <span>Scrolling to load all businesses. This may take a moment...</span>\n        </div>\n        <div class="progress-info" style="margin-top: 8px;">\n          <span id="preloadBusinessCount">0 businesses found so far</span>\n        </div>\n      </div>\n    ',new Promise(e=>{i?chrome.tabs.update(i,{active:!0},()=>{setTimeout(e,100)}):e()}).then(()=>{console.log("Phase 1: Starting preload..."),console.log("Sending preloadContent message to tab:",i),chrome.tabs.sendMessage(i,{action:"preloadContent"},function(t){if(chrome.runtime.lastError)return console.error("Preload error:",chrome.runtime.lastError.message),ge(`Error: Could not connect to page (${chrome.runtime.lastError.message}). Please refresh the Google Maps tab and try again.`),d(),void(r=!1);if(console.log("Preload result:",t),!t||!t.success)return ge("Could not scroll the results panel. Make sure you are on a Google Maps search results page."),d(),void(r=!1);const a=t.stoppedByUser||e;a&&console.log("Preload was stopped by user - proceeding to extract loaded data"),function(e){n.innerHTML=`\n      <div class="progress-card fade-in" role="status" aria-live="polite">\n        <div class="progress-header">\n          <div class="spinner" aria-hidden="true"></div>\n          <h4>Extracting data...</h4>\n        </div>\n        <div class="progress-info">\n          <span>Extracting data from ${e} businesses...</span>\n        </div>\n      </div>\n    `}(t.businessCount),console.log("Phase 2: Extracting all businesses..."),chrome.tabs.sendMessage(i,{action:"getCompanies"},function(e){if(r=!1,d(),chrome.runtime.lastError)return console.error("Extraction error:",chrome.runtime.lastError),void ge("Error extracting data. Please try again.");e&&e.companies&&e.companies.length>0?(e.searchQuery&&(g=e.searchQuery),console.log(`Extracted ${e.companies.length} companies${a?" (stopped early)":""}`),be(e.companies,a)):ge("No companies found. Try scrolling manually first to ensure businesses are visible.")})})})}()):(e.disabled=!0,n.innerHTML='\n      <div class="progress-card fade-in" role="status" aria-live="polite">\n        <div class="progress-header">\n          <div class="spinner" aria-hidden="true"></div>\n          <h4>Extracting data from current page...</h4>\n        </div>\n        <div class="progress-info">\n          <span>Processing...</span>\n        </div>\n      </div>\n    ',chrome.tabs.sendMessage(i,{action:"getCompanies"},function(t){if(r=!1,e.disabled=!1,chrome.runtime.lastError)return console.error("Chrome runtime error:",chrome.runtime.lastError),void ge("Error: Could not connect to page. Please refresh the original tab and try again.");t&&t.companies&&t.companies.length>0?(t.searchQuery&&(g=t.searchQuery),be(t.companies)):ge("No companies found on this page.")}))});ge("No active tab connected. Please close this window and try again.")}),t.addEventListener("click",function(){n.innerHTML='\n      <div class="empty-state">\n        <span class="material-symbols-outlined empty-state-icon" aria-hidden="true">travel_explore</span>\n        <h3>Ready to Extract Data</h3>\n        <p>Configure your extraction options above and click "Extract Business Data" to begin scraping the active tab.</p>\n      </div>\n    ',t.style.display="none"});let pe=null;function ge(e){n.innerHTML=`\n      <div class="empty-state fade-in" role="alert">\n        <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-error);">error</span>\n        <h3>${xe(e)}</h3>\n        <p>Please try again or check the original tab for any issues.</p>\n      </div>\n    `}function be(e,a=!1){if(console.log("Displaying results:",e),0===e.length)return void ge("No companies found.");const o=function(e){return e.map(e=>{const t={...e};if(t["Review Count"]){const e=String(t["Review Count"]).replace(/^\(/,"").replace(/\)$/,"").replace(/,/g,"").trim(),n=parseInt(e,10);t["Review Count"]=isNaN(n)?0:n}return t})}(e);m=o;const s=ye(o);p=s;const i=he(o,s),r=JSON.stringify(o,null,2);y=r;const l=we(o,s),d=a?'<span class="stopped-indicator">(Stopped early)</span>':"",c=h.map(e=>`<option value="${e.listId}">${xe(e.name)} (${e.itemCount} items)</option>`).join("");let u=`\n      <div class="results-header fade-in">\n        <div class="results-info">\n          <span class="material-symbols-outlined" aria-hidden="true">analytics</span>\n          <span>Found <strong>${e.length}</strong> companies with <strong>${s.length}</strong> data fields ${d}</span>\n        </div>\n        <div class="results-actions">\n          <div class="dropdown">\n            <button id="copyAsButton" class="btn btn-success dropdown-toggle" aria-label="Copy data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>\n              <span>Copy As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="copyAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="copy-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-excel">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (TSV)</span>\n              </button>\n            </div>\n          </div>\n\n          <div class="dropdown">\n            <button id="downloadAsButton" class="btn dropdown-toggle" aria-label="Download data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">download</span>\n              <span>Download As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="downloadAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="download-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-xlsx">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (XLSX)</span>\n              </button>\n            </div>\n          </div>\n        </div>\n      </div>\n\n      <div class="list-selector-row fade-in">\n        <label for="listSelector">\n          <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">playlist_add</span>\n          Save to List:\n        </label>\n        <select class="list-selector" id="listSelector">\n          <option value="">Select a list...</option>\n          ${c}\n        </select>\n        <button class="btn-new-list" id="newListFromResults">\n          <span class="material-symbols-outlined">add</span>\n          New List\n        </button>\n        <button class="btn btn-primary btn-small btn-add-to-list" id="addToListBtn" ${f?"":"disabled"}>\n          <span class="material-symbols-outlined">playlist_add_check</span>\n          Add to List\n        </button>\n      </div>\n\n      <div class="columns-info fade-in">\n        <strong>Data Fields:</strong> ${s.join(", ")}\n      </div>\n\n      <div class="view-tabs fade-in" role="tablist" aria-label="Data view options">\n        <button id="tableViewTab" class="tab-button active" role="tab" aria-selected="true" aria-controls="tableView">\n          <span class="material-symbols-outlined" aria-hidden="true">table_chart</span>\n          <span>Table View</span>\n        </button>\n        <button id="jsonViewTab" class="tab-button" role="tab" aria-selected="false" aria-controls="jsonView">\n          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n          <span>JSON View</span>\n        </button>\n      </div>\n\n      <div id="viewContent" class="view-content fade-in">\n        <div id="tableView" class="view-panel active" role="tabpanel" aria-labelledby="tableViewTab">\n          <div class="table-container">\n            <div class="table-wrapper results-table-container">\n              ${l}\n            </div>\n          </div>\n        </div>\n        <div id="jsonView" class="view-panel" role="tabpanel" aria-labelledby="jsonViewTab" hidden>\n          <div class="json-container">\n            <pre class="json-display"><code>${xe(r)}</code></pre>\n          </div>\n        </div>\n      </div>\n    `;n.innerHTML=u,t.style.display="inline-flex",Le(),function(){const e=document.getElementById("tableViewTab"),t=document.getElementById("jsonViewTab"),n=document.getElementById("tableView"),a=document.getElementById("jsonView");e&&(e.addEventListener("click",function(){ke("table",e,t,n,a)}),e.addEventListener("keydown",function(o){"Enter"!==o.key&&" "!==o.key||(o.preventDefault(),ke("table",e,t,n,a))})),t&&(t.addEventListener("click",function(){ke("json",e,t,n,a)}),t.addEventListener("keydown",function(o){"Enter"!==o.key&&" "!==o.key||(o.preventDefault(),ke("json",e,t,n,a))}))}(),function(e,t){document.querySelectorAll(".dropdown").forEach(n=>{const a=n.querySelector(".dropdown-toggle"),o=n.querySelector(".dropdown-menu"),s=n.querySelectorAll(".dropdown-item");a&&o&&(a.addEventListener("click",function(e){e.stopPropagation();const t=o.classList.contains("show");document.querySelectorAll(".dropdown-menu.show").forEach(e=>{e.classList.remove("show");const t=e.previousElementSibling;t&&t.setAttribute("aria-expanded","false")}),t?(o.classList.remove("show"),a.setAttribute("aria-expanded","false")):(o.classList.add("show"),a.setAttribute("aria-expanded","true"),s[0]?.focus())}),s.forEach(n=>{n.addEventListener("click",function(n){n.stopPropagation(),function(e,t,n,a){const o=a.innerHTML;switch(e){case"copy-csv":navigator.clipboard.writeText(t).then(function(){a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Copied!</span>',setTimeout(()=>{a.innerHTML=o},2e3)}).catch(function(e){console.error("Copy failed:",e),a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">error</span><span>Copy failed</span>',setTimeout(()=>{a.innerHTML=o},2e3)});break;case"copy-json":navigator.clipboard.writeText(n).then(function(){a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Copied!</span>',setTimeout(()=>{a.innerHTML=o},2e3)}).catch(function(e){console.error("Copy failed:",e),a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">error</span><span>Copy failed</span>',setTimeout(()=>{a.innerHTML=o},2e3)});break;case"copy-excel":const e=function(e,t){let n=t.map(e=>fe(e)).join("\t")+"\n";return e.forEach(e=>{const a=t.map(t=>{const n=e[t]||"";return fe(String(n))});n+=a.join("\t")+"\n"}),n}(m,p);navigator.clipboard.writeText(e).then(function(){a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Copied!</span>',setTimeout(()=>{a.innerHTML=o},2e3)}).catch(function(e){console.error("Copy failed:",e),a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">error</span><span>Copy failed</span>',setTimeout(()=>{a.innerHTML=o},2e3)});break;case"download-csv":Te(t,ve("csv")),a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Downloaded!</span>',setTimeout(()=>{a.innerHTML=o},2e3);break;case"download-json":Se(n,ve("json")),a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Downloaded!</span>',setTimeout(()=>{a.innerHTML=o},2e3);break;case"download-xlsx":Ce(m,p,ve("xlsx")),a.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Downloaded!</span>',setTimeout(()=>{a.innerHTML=o},2e3)}}(this.getAttribute("data-action"),e,t,a),o.classList.remove("show"),a.setAttribute("aria-expanded","false")})}),o.addEventListener("keydown",function(e){const t=document.activeElement,n=Array.from(s),i=n.indexOf(t);"ArrowDown"===e.key?(e.preventDefault(),n[(i+1)%n.length].focus()):"ArrowUp"===e.key?(e.preventDefault(),n[(i-1+n.length)%n.length].focus()):"Escape"===e.key&&(e.preventDefault(),o.classList.remove("show"),a.setAttribute("aria-expanded","false"),a.focus())}))}),document.addEventListener("click",function(){document.querySelectorAll(".dropdown-menu.show").forEach(e=>{e.classList.remove("show");const t=e.previousElementSibling;t&&t.setAttribute("aria-expanded","false")})})}(i,r),function(){const e=document.getElementById("listSelector"),t=document.getElementById("newListFromResults"),n=document.getElementById("addToListBtn");e&&(e.addEventListener("change",function(){f=this.value||null,n&&(n.disabled=!f)}),f&&(e.value=f,n&&(n.disabled=!1))),t&&t.addEventListener("click",function(){Y(!0)}),n&&n.addEventListener("click",se)}()}function ye(e){const t=new Set;e.forEach(e=>{Object.keys(e).forEach(e=>{t.add(e)})});const n=[];return["Business Name","Phone Number","Address","Category","Rating","Review Count","Price Range"].forEach(e=>{t.has(e)&&(n.push(e),t.delete(e))}),n.push(...Array.from(t).sort()),n}function he(e,t){let n="\ufeff";return n+=t.map(e=>Ie(e)).join(",")+"\n",e.forEach(e=>{const a=t.map(t=>{const n=e[t]||"";return Ie(String(n))});n+=a.join(",")+"\n"}),n}function fe(e){return e?String(e).replace(/\t/g," ").replace(/\n/g," ").replace(/\r/g,""):""}function ve(e){const t=(new Date).toISOString().slice(0,19).replace(/[:.]/g,"-");return`${g.toLowerCase().replace(/\s+/g,"_").replace(/[^a-z0-9_-]/g,"").substring(0,50)}_${t}.${e}`}function we(e,t){let n=`\n      <table class="data-table" role="table" aria-label="Business data results">\n        <thead>\n          <tr role="row">\n            ${t.map(e=>{const t=c===e,n=t?"asc"===u?"arrow_upward":"arrow_downward":"unfold_more",a=t?"Sorted "+("asc"===u?"ascending":"descending"):"Not sorted";return`<th class="sortable" data-column="${xe(e)}" role="columnheader" tabindex="0" aria-sort="${t?"asc"===u?"ascending":"descending":"none"}" aria-label="${xe(e)}, ${a}, click to sort">\n                <div class="th-content">\n                  <span>${xe(e)}</span>\n                  <span class="material-symbols-outlined sort-icon" aria-hidden="true">${n}</span>\n                </div>\n              </th>`}).join("")}\n          </tr>\n        </thead>\n        <tbody>\n    `;return e.forEach(e=>{n+='<tr role="row">',t.forEach(t=>{const a=e[t]||"",o=/^https?:\/\//i.test(a);"Google Maps URL"===t&&a?n+=`<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Maps URL</a></td>`:"Booking URL"===t&&a?n+=`<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Booking URL</a></td>`:"Website"===t&&a?n+=`<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Website</a></td>`:t.endsWith(" href")&&o?n+=`<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Link</a></td>`:n+=`<td role="cell">${xe(String(a))}</td>`}),n+="</tr>"}),n+="</tbody></table>",n}function Ee(e){c===e?u="asc"===u?"desc":"asc":(c=e,u="asc");const t=function(e,t,n){const a=[...e];return a.sort((e,a)=>{let o=e[t],s=a[t];const i=null==o||""===o,r=null==s||""===s;if(i&&r)return 0;if(i)return"asc"===n?-1:1;if(r)return"asc"===n?1:-1;if(o=String(o),s=String(s),"Rating"===t){const e=parseFloat(o),t=parseFloat(s);if(!isNaN(e)&&!isNaN(t))return"asc"===n?e-t:t-e}if("Review Count"===t){const e=o.match(/\d+/g),t=s.match(/\d+/g);if(e&&t){const a=parseInt(e.join("").replace(/,/g,"")),o=parseInt(t.join("").replace(/,/g,""));return"asc"===n?a-o:o-a}}if("Extraction Date"===t){const e=new Date(o),t=new Date(s);if(!isNaN(e)&&!isNaN(t))return"asc"===n?e-t:t-e}const l=o.toLowerCase().localeCompare(s.toLowerCase());return"asc"===n?l:-l}),a}(m,c,u),n=we(t,p),a=document.querySelector(".table-wrapper");a&&(a.innerHTML=n,Le())}function Le(){document.querySelectorAll("th.sortable").forEach(e=>{e.style.cursor="pointer",e.addEventListener("click",function(){Ee(this.getAttribute("data-column"))}),e.addEventListener("keydown",function(e){"Enter"!==e.key&&" "!==e.key||(e.preventDefault(),Ee(this.getAttribute("data-column")))})})}function ke(e,t,n,a,o){b=e,"table"===e?(t.classList.add("active"),t.setAttribute("aria-selected","true"),n.classList.remove("active"),n.setAttribute("aria-selected","false"),a.classList.add("active"),a.removeAttribute("hidden"),o.classList.remove("active"),o.setAttribute("hidden","")):(n.classList.add("active"),n.setAttribute("aria-selected","true"),t.classList.remove("active"),t.setAttribute("aria-selected","false"),o.classList.add("active"),o.removeAttribute("hidden"),a.classList.remove("active"),a.setAttribute("hidden",""))}function xe(e){const t=document.createElement("div");return t.textContent=e,t.innerHTML}function Ie(e){if(!e)return"";const t=String(e);return t.includes(",")||t.includes('"')||t.includes("\n")||t.includes("\r")||t.startsWith(" ")||t.endsWith(" ")?`"${t.replace(/"/g,'""')}"`:t}function Te(e,t){const n=new Blob([e],{type:"text/csv;charset=utf-8;"}),a=document.createElement("a"),o=URL.createObjectURL(n);a.setAttribute("href",o),a.setAttribute("download",t),a.style.visibility="hidden",document.body.appendChild(a),a.click(),document.body.removeChild(a),setTimeout(()=>URL.revokeObjectURL(o),100)}function Se(e,t){const n=new Blob([e],{type:"application/json;charset=utf-8;"}),a=document.createElement("a"),o=URL.createObjectURL(n);a.setAttribute("href",o),a.setAttribute("download",t),a.style.visibility="hidden",document.body.appendChild(a),a.click(),document.body.removeChild(a),setTimeout(()=>URL.revokeObjectURL(o),100)}function Ce(e,t,n){const a=[t];e.forEach(e=>{const n=t.map(t=>e[t]||"");a.push(n)});const o=XLSX.utils.aoa_to_sheet(a),s=t.map(t=>{const n=Math.max(t.length,...e.map(e=>String(e[t]||"").length));return{wch:Math.min(n+2,50)}});o["!cols"]=s;const i=XLSX.utils.book_new();XLSX.utils.book_append_sheet(i,o,"Business Data"),XLSX.writeFile(i,n)}});
+document.addEventListener("DOMContentLoaded", function () {
+  const e = document.getElementById("extract"),
+    t = document.getElementById("clearResults"),
+    n = document.getElementById("results"),
+    a = document.getElementById("scrapeAllPages"),
+    o = document.getElementById("paginationWarning"),
+    s = document.getElementById("themeToggle");
+  let i = null,
+    r = !1;
+  const l = e.innerHTML;
+  function d() {
+    (e.classList.remove("btn-danger"),
+      e.classList.add("btn-primary"),
+      (e.innerHTML = l),
+      e.setAttribute("aria-label", "Start extraction"),
+      (e.disabled = !1));
+  }
+  a.addEventListener("change", function () {
+    this.checked
+      ? ((o.style.display = "flex"),
+        setTimeout(() => {
+          o.style.display = "none";
+        }, 5e3))
+      : (o.style.display = "none");
+  });
+  let c = null,
+    u = "asc",
+    m = [],
+    p = [],
+    g = "business-data",
+    b = "table",
+    y = "",
+    h = [],
+    f = null,
+    v = null,
+    w = null,
+    E = null,
+    L = null;
+  function k(e, t, n, a = null, o = null) {
+    const s = document.getElementById("toastContainer");
+    if (!s) return;
+    const i = "toast-" + Date.now(),
+      r = document.createElement("div");
+    if (
+      ((r.id = i),
+      (r.className = `toast toast-${e}`),
+      (r.innerHTML = `\n      <span class="material-symbols-outlined toast-icon">${{ success: "check_circle", error: "error", info: "info" }[e] || "info"}</span>\n      <div class="toast-content">\n        <div class="toast-title">${xe(t)}</div>\n        <div class="toast-message">${xe(n)}</div>\n        ${a ? `<button class="toast-action" data-action="toast-action">${xe(a)}</button>` : ""}\n      </div>\n      <button class="toast-close" aria-label="Dismiss notification">\n        <span class="material-symbols-outlined">close</span>\n      </button>\n    `),
+      r.querySelector(".toast-close").addEventListener("click", () => {
+        x(i);
+      }),
+      a && o)
+    ) {
+      const e = r.querySelector(".toast-action");
+      e &&
+        e.addEventListener("click", () => {
+          (o(), x(i));
+        });
+    }
+    (s.appendChild(r),
+      setTimeout(() => {
+        x(i);
+      }, 5e3));
+  }
+  function x(e) {
+    const t = document.getElementById(e);
+    t &&
+      (t.classList.add("toast-hiding"),
+      setTimeout(() => {
+        t.remove();
+      }, 300));
+  }
+  let I = "";
+  const T = document.getElementById("signOutButton");
+  async function S() {
+    return window.supabaseConfig.anonKey;
+  }
+  async function C() {
+    if (w)
+      try {
+        const e = await S();
+        if (!e)
+          return (
+            console.log("No ID token available for loading lists"),
+            void B()
+          );
+        v = e;
+        const t = await window.ListsAPI.getUserLists(e, w);
+        ((h = t), console.log("Loaded user lists:", h.length), P(), B());
+      } catch (e) {
+        (console.error("Error loading user lists:", e), B());
+      }
+  }
+  async function A() {
+    const e = document.getElementById("dailyUsageIndicator"),
+      t = document.getElementById("dailyUsageText");
+    if (e && t && w)
+      try {
+        const n = await S();
+        if (!n) return void (t.textContent = "-- / -- today");
+        const a = await window.ListsAPI.getDailyUsage(n, w),
+          o = await window.ListsAPI.getDailyItemLimit(n),
+          s = a.itemsAddedToday,
+          i = a.remaining;
+        ((t.textContent = `${s.toLocaleString()} / ${o.toLocaleString()} today`),
+          e.classList.remove("near-limit", "at-limit"),
+          0 === i
+            ? e.classList.add("at-limit")
+            : i < 0.2 * o && e.classList.add("near-limit"));
+      } catch (e) {
+        (console.error("Error fetching daily usage:", e),
+          (t.textContent = "-- / -- today"));
+      }
+  }
+  (T && T.setAttribute("hidden", ""), (w = window.supabaseConfig.userId));
+  C();
+  A();
+  const $ = {};
+  function B() {
+    const e = document.getElementById("savedListsContent"),
+      t = document.getElementById("savedListsCount"),
+      n = document.getElementById("savedListsLoading");
+    if (!e) return;
+    if (
+      (t && (t.textContent = h.length > 0 ? `(${h.length})` : ""),
+      n && (n.style.display = "none"),
+      0 === h.length)
+    )
+      return void (e.innerHTML =
+        '\n        <div class="saved-lists-empty">\n          <span class="material-symbols-outlined">folder_off</span>\n          <p>No saved lists yet. Lists are stored only in this browser.</p>\n        </div>\n      ');
+    const a = h
+      .map((e) => {
+        const t = new Date(e.createdAt).toLocaleDateString(),
+          n = new Date(e.expiresAt).toLocaleDateString();
+        return `\n        <div class="list-accordion-item" data-list-id="${e.listId}">\n          <div class="list-accordion-header" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n            <div class="list-accordion-toggle">\n              <span class="material-symbols-outlined">chevron_right</span>\n            </div>\n            <div class="list-accordion-info">\n              <div class="list-accordion-name">${xe(e.name)}</div>\n              <div class="list-accordion-meta">\n                <span><span class="material-symbols-outlined">inventory_2</span> ${e.itemCount} items</span>\n                <span><span class="material-symbols-outlined">event</span> ${t}</span>\n              </div>\n            </div>\n            <div class="list-accordion-actions" onclick="event.stopPropagation();">\n              <div class="accordion-export-dropdown">\n                <button class="btn-icon" title="Export list" data-action="export-toggle" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">download</span>\n                </button>\n                <div class="accordion-export-menu" data-list-id="${e.listId}">\n                  <button data-action="export" data-format="csv" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">CSV</button>\n                  <button data-action="export" data-format="json" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">JSON</button>\n                  <button data-action="export" data-format="xlsx" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">Excel</button>\n                </div>\n              </div>\n              <button class="btn-icon btn-danger" title="Delete list" data-action="delete" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n                <span class="material-symbols-outlined">delete</span>\n              </button>\n            </div>\n          </div>\n          <div class="list-accordion-content" data-list-id="${e.listId}">\n            <div class="list-accordion-loading">\n              <div class="spinner"></div>\n              <span>Loading items...</span>\n            </div>\n          </div>\n        </div>\n      `;
+      })
+      .join("");
+    ((e.innerHTML = `<div class="list-accordion">${a}</div>`),
+      document.querySelectorAll(".list-accordion-header").forEach((e) => {
+        e.addEventListener("click", M);
+      }),
+      document
+        .querySelectorAll('[data-action="export-toggle"]')
+        .forEach((e) => {
+          e.addEventListener("click", function (e) {
+            e.stopPropagation();
+            const t = this.getAttribute("data-list-id"),
+              n = document.querySelector(
+                `.accordion-export-menu[data-list-id="${t}"]`,
+              );
+            (document
+              .querySelectorAll(".accordion-export-menu.show")
+              .forEach((e) => {
+                e !== n && e.classList.remove("show");
+              }),
+              n.classList.toggle("show"));
+          });
+        }),
+      document.querySelectorAll('[data-action="export"]').forEach((e) => {
+        e.addEventListener("click", function (e) {
+          e.stopPropagation();
+          const t = this.getAttribute("data-format");
+          (!(async function (e, t, n) {
+            try {
+              let a = $[e];
+              if (!a) {
+                const t = await S();
+                if (!t) throw new Error("Not authenticated");
+                ((a = await window.ListsAPI.getAllListItems(t, w, e)),
+                  ($[e] = a));
+              }
+              if (0 === a.length)
+                return void k("error", "Export Failed", "This list is empty.");
+              const o = ye(a),
+                s = t
+                  .toLowerCase()
+                  .replace(/\s+/g, "_")
+                  .replace(/[^a-z0-9_-]/g, "");
+              switch (n) {
+                case "csv":
+                  Te(he(a, o), `${s}.csv`);
+                  break;
+                case "json":
+                  Se(JSON.stringify(a, null, 2), `${s}.json`);
+                  break;
+                case "xlsx":
+                  Ce(a, o, `${s}.xlsx`);
+              }
+              k(
+                "success",
+                "Export Complete",
+                `List exported as ${n.toUpperCase()}.`,
+              );
+            } catch (e) {
+              (console.error("Error exporting list:", e),
+                k(
+                  "error",
+                  "Export Failed",
+                  e.message || "Failed to export list.",
+                ));
+            }
+          })(
+            this.getAttribute("data-list-id"),
+            this.getAttribute("data-list-name"),
+            t,
+          ),
+            this.closest(".accordion-export-menu").classList.remove("show"));
+        });
+      }),
+      document
+        .querySelectorAll('.list-accordion-actions [data-action="delete"]')
+        .forEach((e) => {
+          e.addEventListener("click", function (e) {
+            var t, n;
+            (e.stopPropagation(),
+              (t = this.getAttribute("data-list-id")),
+              (n = this.getAttribute("data-list-name")),
+              (E = t),
+              (L = n),
+              K &&
+                ((document.getElementById("deleteListName").textContent = n),
+                K.removeAttribute("hidden")));
+          });
+        }),
+      document.addEventListener("click", function () {
+        document
+          .querySelectorAll(".accordion-export-menu.show")
+          .forEach((e) => {
+            e.classList.remove("show");
+          });
+      }));
+  }
+  async function M(e) {
+    const t = e.currentTarget,
+      n = t.getAttribute("data-list-id"),
+      a = t.closest(".list-accordion-item"),
+      o = a.querySelector(".list-accordion-content");
+    if (a.classList.contains("expanded")) a.classList.remove("expanded");
+    else if ((a.classList.add("expanded"), $[n])) _(o, $[n]);
+    else
+      try {
+        const e = await S();
+        if (!e) throw new Error("Not authenticated");
+        const t = await window.ListsAPI.getAllListItems(e, w, n);
+        (($[n] = t), _(o, t));
+      } catch (e) {
+        (console.error("Error loading list items:", e),
+          (o.innerHTML =
+            '\n        <div class="list-accordion-empty">\n          <span class="material-symbols-outlined">error</span>\n          Failed to load items. Please try again.\n        </div>\n      '));
+      }
+  }
+  function _(e, t) {
+    if (0 === t.length)
+      return void (e.innerHTML =
+        '\n        <div class="list-accordion-empty">\n          <span class="material-symbols-outlined">inbox</span>\n          This list is empty.\n        </div>\n      ');
+    const n = ye(t),
+      a = n.map((e) => `<th>${xe(e)}</th>`).join(""),
+      o = t
+        .map(
+          (e) =>
+            `<tr>${n
+              .map((t) => {
+                const n = e[t] || "";
+                return ("Google Maps URL" !== t &&
+                  "Website" !== t &&
+                  "Booking URL" !== t) ||
+                  !n
+                  ? `<td>${xe(String(n))}</td>`
+                  : `<td><a href="${xe(String(n))}" target="_blank" rel="noopener noreferrer">Link</a></td>`;
+              })
+              .join("")}</tr>`,
+        )
+        .join("");
+    e.innerHTML = `\n      <div class="list-accordion-table-wrapper">\n        <table class="data-table">\n          <thead><tr>${a}</tr></thead>\n          <tbody>${o}</tbody>\n        </table>\n      </div>\n    `;
+  }
+  function P() {
+    document.querySelectorAll(".list-selector").forEach((e) => {
+      const t = e.value;
+      ((e.innerHTML = '<option value="">Select a list...</option>'),
+        h.forEach((t) => {
+          const n = document.createElement("option");
+          ((n.value = t.listId),
+            (n.textContent = `${t.name} (${t.itemCount} items)`),
+            e.appendChild(n));
+        }),
+        t && h.some((e) => e.listId === t) && (e.value = t));
+    });
+  }
+  const D = document.getElementById("settingsToggle"),
+    N = document.getElementById("settingsMenu");
+  function j() {
+    N && (N.classList.remove("show"), D.setAttribute("aria-expanded", "false"));
+  }
+  D &&
+    N &&
+    (D.addEventListener("click", function (e) {
+      (e.stopPropagation(),
+        N.classList.contains("show")
+          ? j()
+          : (N.classList.add("show"), D.setAttribute("aria-expanded", "true")));
+    }),
+    document.addEventListener("click", function (e) {
+      N.contains(e.target) || D.contains(e.target) || j();
+    }),
+    document.addEventListener("keydown", function (e) {
+      "Escape" === e.key &&
+        (j(),
+        ["supportModal", "createListModal", "deleteConfirmModal"].forEach(
+          (e) => {
+            const t = document.getElementById(e);
+            t && !t.hasAttribute("hidden") && t.setAttribute("hidden", "");
+          },
+        ));
+    }));
+  const H = document.getElementById("createNewListBtn");
+  H &&
+    H.addEventListener("click", function () {
+      Y(!1);
+    });
+  const q = document.getElementById("supportButton"),
+    R = document.getElementById("supportModal"),
+    F = document.getElementById("closeSupportModal"),
+    U = document.getElementById("closeSupportModalBtn"),
+    O = document.getElementById("supportForm"),
+    G = document.getElementById("submitSupportBtn");
+  function V() {
+    if (R) {
+      if ((R.setAttribute("hidden", ""), O)) {
+        O.reset();
+        const e = document.getElementById("supportEmail");
+        e && I && (e.value = I);
+      }
+      const e = document.getElementById("supportFormError"),
+        t = document.getElementById("supportFormSuccess");
+      (e && (e.textContent = ""), t && (t.textContent = ""));
+    }
+  }
+  (q &&
+    q.addEventListener("click", function () {
+      if ((j(), R)) {
+        R.removeAttribute("hidden");
+        const e = document.getElementById("supportEmail");
+        e && I && (e.value = I);
+      }
+    }),
+    F && F.addEventListener("click", V),
+    U && U.addEventListener("click", V),
+    R &&
+      R.addEventListener("click", function (e) {
+        e.target === R && V();
+      }));
+  const W = document.getElementById("createListModal"),
+    X = document.getElementById("closeCreateListModal"),
+    z = document.getElementById("closeCreateListModalBtn"),
+    J = document.getElementById("createListForm"),
+    Q = document.getElementById("submitCreateListBtn");
+  function Y(e = !1) {
+    if ((j(), W)) {
+      (W.removeAttribute("hidden"),
+        (document.getElementById("listName").value = ""),
+        (document.getElementById("createListError").textContent = ""));
+      const t = document.getElementById("addCurrentResultsRow"),
+        n = document.getElementById("addCurrentResults");
+      (m.length > 0
+        ? ((t.style.display = "flex"), (n.checked = e))
+        : ((t.style.display = "none"), (n.checked = !1)),
+        document.getElementById("listName").focus());
+    }
+  }
+  function Z() {
+    W && W.setAttribute("hidden", "");
+  }
+  (X && X.addEventListener("click", Z),
+    z && z.addEventListener("click", Z),
+    W &&
+      W.addEventListener("click", function (e) {
+        e.target === W && Z();
+      }),
+    J &&
+      J.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const t = document.getElementById("createListError"),
+          n = Q.querySelector(".btn-text"),
+          a = Q.querySelector(".btn-spinner"),
+          o = document.getElementById("listName").value.trim(),
+          s = document.getElementById("addCurrentResults").checked;
+        if (o) {
+          ((n.style.display = "none"),
+            (a.style.display = "inline-flex"),
+            (Q.disabled = !0),
+            (t.textContent = ""));
+          try {
+            const e = await S();
+            if (!e) throw new Error("Not authenticated");
+            const t = await window.ListsAPI.createList(e, w, o);
+            (console.log("Created list:", t),
+              h.unshift(t),
+              P(),
+              Z(),
+              s && m.length > 0
+                ? await oe(t.listId, t.name)
+                : k(
+                    "success",
+                    "List Created",
+                    `"${o}" has been created successfully.`,
+                  ),
+              await C());
+          } catch (e) {
+            (console.error("Error creating list:", e),
+              (t.textContent =
+                e.message || "Failed to create list. Please try again."));
+          }
+          ((n.style.display = "inline"),
+            (a.style.display = "none"),
+            (Q.disabled = !1));
+        } else t.textContent = "Please enter a list name.";
+      }));
+  const K = document.getElementById("deleteConfirmModal"),
+    ee = document.getElementById("closeDeleteConfirmModal"),
+    te = document.getElementById("cancelDeleteBtn"),
+    ne = document.getElementById("confirmDeleteBtn");
+  function ae() {
+    K && (K.setAttribute("hidden", ""), (E = null), (L = null));
+  }
+  async function oe(e, t) {
+    if (m && 0 !== m.length)
+      try {
+        const n = await S();
+        if (!n) throw new Error("Not authenticated");
+        k(
+          "info",
+          "Adding to List",
+          `Adding ${m.length} businesses to "${t}"...`,
+        );
+        const a = await window.ListsAPI.addItemsToList(n, w, e, m),
+          o = [];
+        (a.added > 0 && o.push(`${a.added} added`),
+          a.duplicates > 0 && o.push(`${a.duplicates} duplicates skipped`),
+          a.limitExceeded > 0 &&
+            o.push(`${a.limitExceeded} exceeded daily limit`));
+        const s = o.join(", ");
+        delete $[e];
+        const i = await window.ListsAPI.getDailyItemLimit(n);
+        (a.limitExceeded > 0 && 0 === a.added
+          ? k(
+              "error",
+              "Daily Limit Reached",
+              `You've reached your daily limit of ${i.toLocaleString()} leads. Try again tomorrow.`,
+            )
+          : a.limitExceeded > 0
+            ? k(
+                "info",
+                "Partial Add",
+                `${s}. Daily limit: ${i.toLocaleString()} leads.`,
+                "View List",
+                () => {
+                  const t = document.querySelector(
+                    `.list-accordion-item[data-list-id="${e}"]`,
+                  );
+                  t &&
+                    !t.classList.contains("expanded") &&
+                    t.querySelector(".list-accordion-header").click();
+                },
+              )
+            : k("success", "Added to List", `${s}`, "View List", () => {
+                const t = document.querySelector(
+                  `.list-accordion-item[data-list-id="${e}"]`,
+                );
+                t &&
+                  !t.classList.contains("expanded") &&
+                  t.querySelector(".list-accordion-header").click();
+              }),
+          await C(),
+          A(),
+          (f = e));
+      } catch (e) {
+        (console.error("Error adding to list:", e),
+          k(
+            "error",
+            "Failed to Add",
+            e.message || "Failed to add businesses to list.",
+          ));
+      }
+    else k("error", "No Data", "No businesses to add to the list.");
+  }
+  function se() {
+    const e = document.querySelector(".list-selector");
+    if (!e) return;
+    const t = e.value;
+    if (!t)
+      return void k(
+        "error",
+        "No List Selected",
+        "Please select a list or create a new one.",
+      );
+    const n = h.find((e) => e.listId === t);
+    n && oe(t, n.name);
+  }
+  (ee && ee.addEventListener("click", ae),
+    te && te.addEventListener("click", ae),
+    K &&
+      K.addEventListener("click", function (e) {
+        e.target === K && ae();
+      }),
+    ne &&
+      ne.addEventListener("click", async function () {
+        if (!E) return;
+        const e = ne.querySelector(".btn-text"),
+          t = ne.querySelector(".btn-spinner");
+        ((e.style.display = "none"),
+          (t.style.display = "inline-flex"),
+          (ne.disabled = !0));
+        try {
+          const e = await S();
+          if (!e) throw new Error("Not authenticated");
+          (await window.ListsAPI.deleteList(e, w, E),
+            delete $[E],
+            (h = h.filter((e) => e.listId !== E)),
+            P(),
+            k("success", "List Deleted", `"${L}" has been deleted.`),
+            ae(),
+            B());
+        } catch (e) {
+          (console.error("Error deleting list:", e),
+            k(
+              "error",
+              "Delete Failed",
+              e.message || "Failed to delete list. Please try again.",
+            ));
+        }
+        ((e.style.display = "inline"),
+          (t.style.display = "none"),
+          (ne.disabled = !1));
+      }));
+  const ie = localStorage.getItem("theme") || "light";
+  function re(e) {
+    const t = s.querySelector(".material-symbols-outlined"),
+      n = s.querySelector("span:last-child");
+    "dark" === e
+      ? ((t.textContent = "light_mode"),
+        (n.textContent = "Light Mode"),
+        s.setAttribute("aria-label", "Toggle light mode"))
+      : ((t.textContent = "dark_mode"),
+        (n.textContent = "Dark Mode"),
+        s.setAttribute("aria-label", "Toggle dark mode"));
+  }
+  function le(e) {
+    return (
+      e && (e.match(/google\.[a-z.]+\/maps/i) || e.match(/maps\.google\.[a-z.]+/i))
+    );
+  }
+  function de(e = 3, t = 300) {
+    return new Promise((n) => {
+      !(async function a(o) {
+        chrome.tabs.query({ windowType: "normal" }, function (s) {
+          console.log(
+            `Fallback search attempt ${o}/${e}, found ${s.length} tabs`,
+          );
+          const i = s.find((e) => e.url && le(e.url));
+          if (i)
+            return (
+              console.log("Found Google Maps tab as fallback:", i.id, i.url),
+              void n(i)
+            );
+          const r = s.find(
+            (e) => e.active && e.url && !e.url.includes("chrome-extension://"),
+          );
+          if (r)
+            return (
+              console.log("Found active non-extension tab as fallback:", r.id),
+              void n(r)
+            );
+          const l = s.find(
+            (e) => e.url && !e.url.includes("chrome-extension://"),
+          );
+          if (l)
+            return (
+              console.log("Found non-extension tab as fallback:", l.id),
+              void n(l)
+            );
+          o < e
+            ? (console.log(`No suitable tab found, retrying in ${t}ms...`),
+              setTimeout(() => a(o + 1), t))
+            : (console.log("No suitable tab found after all retries"), n(null));
+        });
+      })(1);
+    });
+  }
+  function ce(e) {
+    const t = document.getElementById("siteStatus"),
+      n = document.getElementById("siteStatusText"),
+      a = t.querySelector(".material-symbols-outlined");
+    le(e)
+      ? (t.classList.remove("warning"),
+        t.classList.add("ready"),
+        (a.textContent = "check_circle"),
+        (n.textContent = "Google Maps"),
+        t.setAttribute("title", "Connected to Google Maps - Ready to extract"))
+      : (t.classList.remove("ready"),
+        t.classList.add("warning"),
+        (a.textContent = "warning"),
+        (n.textContent = "Not on Google Maps"),
+        t.setAttribute(
+          "title",
+          "Warning: This tool works best on Google Maps",
+        ));
+  }
+  async function ue() {
+    await new Promise((e) => setTimeout(e, 200));
+    const e = await de();
+    e
+      ? ((i = e.id),
+        console.log("Using fallback tab:", i, e.url),
+        ce(e.url),
+        me(e.url))
+      : (console.error("No suitable tab found"),
+        ge(
+          "Could not connect to a tab. Please close this window, go to Google Maps, and click the extension icon again.",
+        ),
+        ce(null));
+  }
+  function me(e) {
+    const t = le(e);
+    n.innerHTML = t
+      ? '\n        <div class="empty-state">\n          <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-success);">check_circle</span>\n          <h3>Ready to Extract Data</h3>\n          <p>Connected to Google Maps. Configure your extraction options above and click "Extract Business Data" to begin scraping.</p>\n        </div>\n      '
+      : '\n        <div class="empty-state">\n          <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-secondary);">warning</span>\n          <h3>Warning: Not on Google Maps</h3>\n          <p>This tool is optimized for Google Maps. For best results, navigate to a Google Maps search page before extracting data.</p>\n          <p style="margin-top: var(--spacing-md); font-size: var(--font-size-sm); opacity: 0.8;">You can still try to extract data from the current page, but results may vary.</p>\n        </div>\n      ';
+  }
+  (document.documentElement.setAttribute("data-theme", ie),
+    re(ie),
+    s.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const t =
+        "dark" === document.documentElement.getAttribute("data-theme")
+          ? "light"
+          : "dark";
+      (document.documentElement.setAttribute("data-theme", t),
+        localStorage.setItem("theme", t),
+        re(t),
+        j());
+      const n = document.createElement("div");
+      (n.setAttribute("role", "status"),
+        n.setAttribute("aria-live", "polite"),
+        (n.className = "sr-only"),
+        (n.textContent = ("dark" === t ? "Dark" : "Light") + " mode enabled"),
+        document.body.appendChild(n),
+        setTimeout(() => n.remove(), 1e3));
+    }),
+    setTimeout(() => {
+      !(async function () {
+        const e = await (function (e = 5, t = 200) {
+          return new Promise((n) => {
+            chrome.windows.getCurrent(async function (a) {
+              const o = `window_${a.id}_originalTab`;
+              for (let a = 0; a < e; a++) {
+                const s = (await chrome.storage.session.get(o))[o];
+                if (s)
+                  return (
+                    console.log(
+                      "Retrieved original tab ID:",
+                      s,
+                      `(attempt ${a + 1})`,
+                    ),
+                    void n(s)
+                  );
+                (console.log(
+                  `Tab ID not found, retrying... (attempt ${a + 1}/${e})`,
+                ),
+                  await new Promise((e) => setTimeout(e, t)));
+              }
+              const s = await chrome.storage.local.get("pendingOriginalTabId");
+              if (s.pendingOriginalTabId)
+                return (
+                  console.log(
+                    "Found pending tab ID in local storage:",
+                    s.pendingOriginalTabId,
+                  ),
+                  void n(s.pendingOriginalTabId)
+                );
+              (console.log("No tab ID found after all retries"), n(null));
+            });
+          });
+        })();
+        e
+          ? chrome.tabs.get(e, async function (t) {
+              if (chrome.runtime.lastError)
+                (console.error(
+                  "Original tab no longer exists:",
+                  chrome.runtime.lastError,
+                ),
+                  await ue());
+              else if (t.url && le(t.url))
+                ((i = e),
+                  console.log(
+                    "Connected to original Google Maps tab:",
+                    i,
+                    t.url,
+                  ),
+                  ce(t.url),
+                  me(t.url));
+              else {
+                console.log(
+                  "Stored tab is not Google Maps, searching for Google Maps tab...",
+                );
+                const n = await de();
+                n && le(n.url)
+                  ? ((i = n.id),
+                    console.log("Found Google Maps tab:", i, n.url),
+                    ce(n.url),
+                    me(n.url))
+                  : ((i = e),
+                    console.log(
+                      "No Google Maps tab found, using stored tab:",
+                      i,
+                      t.url,
+                    ),
+                    ce(t.url),
+                    me(t.url));
+              }
+            })
+          : (console.log("No stored tab ID, trying fallback..."), await ue());
+      })();
+    }, 100),
+    chrome.tabs.onActivated.addListener(function (e) {
+      chrome.tabs.get(e.tabId, function (t) {
+        chrome.runtime.lastError ||
+          (t.url &&
+            !t.url.includes("chrome-extension://") &&
+            (ce(t.url),
+            le(t.url) &&
+              ((i = e.tabId), console.log("Switched to Google Maps tab:", i)),
+            0 !== m.length || r || me(t.url)));
+      });
+    }),
+    chrome.tabs.onUpdated.addListener(function (e, t) {
+      t.url &&
+        !t.url.includes("chrome-extension://") &&
+        chrome.tabs.query({ active: !0, currentWindow: !1 }, function (n) {
+          n.find((t) => t.id === e) &&
+            (ce(t.url), le(t.url) && (i = e), 0 !== m.length || r || me(t.url));
+        });
+    }),
+    chrome.runtime.onMessage.addListener(function (e, t, n) {
+      if ("preloadProgress" === e.action) {
+        const t = document.getElementById("preloadBusinessCount");
+        t && (t.textContent = `${e.businessCount} businesses found so far`);
+      }
+    }),
+    e.addEventListener("click", function () {
+      if (i)
+        return r
+          ? (console.log("Stop button clicked - stopping extraction"),
+            void (pe && (pe(), (pe = null))))
+          : void chrome.tabs.get(i, function (o) {
+              if (chrome.runtime.lastError)
+                return (
+                  console.error(
+                    "Tab validation failed:",
+                    chrome.runtime.lastError,
+                  ),
+                  void ge(
+                    "Original tab is no longer available. Please close this window and try again.",
+                  )
+                );
+              ((r = !0), (t.style.display = "none"));
+              if (gridSpec()) return void runGrid(gridSpec());
+              const s = a.checked;
+              (console.log("Scrape all pages:", s),
+                s
+                  ? (e.classList.remove("btn-primary"),
+                    e.classList.add("btn-danger"),
+                    (e.innerHTML =
+                      '\n      <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>\n      <span>Stop Extracting Data</span>\n    '),
+                    e.setAttribute("aria-label", "Stop extraction"),
+                    (function () {
+                      r = !0;
+                      let e = !1;
+                      ((pe = () => {
+                        (console.log(
+                          "Stop requested by user - sending stopPreload to content script",
+                        ),
+                          (e = !0),
+                          chrome.tabs.sendMessage(
+                            i,
+                            { action: "stopPreload" },
+                            () => {
+                              chrome.runtime.lastError &&
+                                console.log(
+                                  "stopPreload message error (may be expected):",
+                                  chrome.runtime.lastError.message,
+                                );
+                            },
+                          ));
+                      }),
+                        (n.innerHTML =
+                          '\n      <div class="progress-card fade-in" role="status" aria-live="polite">\n        <div class="progress-header">\n          <div class="spinner" aria-hidden="true"></div>\n          <h4>Loading all results...</h4>\n        </div>\n        <div class="progress-info">\n          <span>Scrolling to load all businesses. This may take a moment...</span>\n        </div>\n        <div class="progress-info" style="margin-top: 8px;">\n          <span id="preloadBusinessCount">0 businesses found so far</span>\n        </div>\n      </div>\n    '),
+                        new Promise((e) => {
+                          i
+                            ? chrome.tabs.update(i, { active: !0 }, () => {
+                                setTimeout(e, 100);
+                              })
+                            : e();
+                        }).then(() => {
+                          (console.log("Phase 1: Starting preload..."),
+                            console.log(
+                              "Sending preloadContent message to tab:",
+                              i,
+                            ),
+                            chrome.tabs.sendMessage(
+                              i,
+                              { action: "preloadContent" },
+                              function (t) {
+                                if (chrome.runtime.lastError)
+                                  return (
+                                    console.error(
+                                      "Preload error:",
+                                      chrome.runtime.lastError.message,
+                                    ),
+                                    ge(
+                                      `Error: Could not connect to page (${chrome.runtime.lastError.message}). Please refresh the Google Maps tab and try again.`,
+                                    ),
+                                    d(),
+                                    void (r = !1)
+                                  );
+                                if (
+                                  (console.log("Preload result:", t),
+                                  !t || !t.success)
+                                )
+                                  return (
+                                    ge(
+                                      "Could not scroll the results panel. Make sure you are on a Google Maps search results page.",
+                                    ),
+                                    d(),
+                                    void (r = !1)
+                                  );
+                                const a = t.stoppedByUser || e;
+                                (a &&
+                                  console.log(
+                                    "Preload was stopped by user - proceeding to extract loaded data",
+                                  ),
+                                  (function (e) {
+                                    n.innerHTML = `\n      <div class="progress-card fade-in" role="status" aria-live="polite">\n        <div class="progress-header">\n          <div class="spinner" aria-hidden="true"></div>\n          <h4>Extracting data...</h4>\n        </div>\n        <div class="progress-info">\n          <span>Extracting data from ${e} businesses...</span>\n        </div>\n      </div>\n    `;
+                                  })(t.businessCount),
+                                  console.log(
+                                    "Phase 2: Extracting all businesses...",
+                                  ),
+                                  chrome.tabs.sendMessage(
+                                    i,
+                                    { action: "getCompanies", enrich: document.getElementById("enrichDetails").checked },
+                                    function (e) {
+                                      if (
+                                        ((r = !1),
+                                        d(),
+                                        chrome.runtime.lastError)
+                                      )
+                                        return (
+                                          console.error(
+                                            "Extraction error:",
+                                            chrome.runtime.lastError,
+                                          ),
+                                          void ge(
+                                            "Error extracting data. Please try again.",
+                                          )
+                                        );
+                                      e && e.companies && e.companies.length > 0
+                                        ? (e.searchQuery && (g = e.searchQuery),
+                                          console.log(
+                                            `Extracted ${e.companies.length} companies${a ? " (stopped early)" : ""}`,
+                                          ),
+                                          be(e.companies, a))
+                                        : ge(
+                                            "No companies found. Try scrolling manually first to ensure businesses are visible.",
+                                          );
+                                    },
+                                  ));
+                              },
+                            ));
+                        }));
+                    })())
+                  : ((e.disabled = !0),
+                    (n.innerHTML =
+                      '\n      <div class="progress-card fade-in" role="status" aria-live="polite">\n        <div class="progress-header">\n          <div class="spinner" aria-hidden="true"></div>\n          <h4>Extracting data from current page...</h4>\n        </div>\n        <div class="progress-info">\n          <span>Processing...</span>\n        </div>\n      </div>\n    '),
+                    chrome.tabs.sendMessage(
+                      i,
+                      { action: "getCompanies", enrich: document.getElementById("enrichDetails").checked },
+                      function (t) {
+                        if (
+                          ((r = !1),
+                          (e.disabled = !1),
+                          chrome.runtime.lastError)
+                        )
+                          return (
+                            console.error(
+                              "Chrome runtime error:",
+                              chrome.runtime.lastError,
+                            ),
+                            void ge(
+                              "Error: Could not connect to page. Please refresh the original tab and try again.",
+                            )
+                          );
+                        t && t.companies && t.companies.length > 0
+                          ? (t.searchQuery && (g = t.searchQuery),
+                            be(t.companies))
+                          : ge("No companies found on this page.");
+                      },
+                    )));
+            });
+      ge("No active tab connected. Please close this window and try again.");
+    }),
+    t.addEventListener("click", function () {
+      (chrome.storage.local.remove("lastResults"),
+        (m = []),
+        (n.innerHTML =
+        '\n      <div class="empty-state">\n        <span class="material-symbols-outlined empty-state-icon" aria-hidden="true">travel_explore</span>\n        <h3>Ready to Extract Data</h3>\n        <p>Configure your extraction options above and click "Extract Business Data" to begin scraping the active tab.</p>\n      </div>\n    '),
+        (t.style.display = "none"));
+    }));
+  let pe = null;
+  setTimeout(async () => {
+    if (m.length || r) return;
+    const { lastResults } = await chrome.storage.local.get("lastResults");
+    if (!lastResults || !lastResults.items || !lastResults.items.length) return;
+    if (m.length || r) return;
+    g = lastResults.query || g;
+    be(lastResults.items);
+    k(
+      "info",
+      "Resultados restaurados",
+      `${lastResults.items.length} empresas da última extração (${new Date(lastResults.savedAt).toLocaleString()}).`,
+    );
+  }, 1500);
+  function gridSpec() {
+    const lines = (id) =>
+      document
+        .getElementById(id)
+        .value.split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    const terms = lines("gridTerms");
+    if (!terms.length) return null;
+    const locs = lines("gridLocations");
+    return { terms, locs: locs.length ? locs : [""] };
+  }
+  function parseCoords(loc) {
+    const m = loc.match(
+      /^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*$/,
+    );
+    return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
+  }
+  function gridPoints(center, radiusKm, stepKm) {
+    const kmLat = 111.32;
+    const kmLng = 111.32 * Math.cos((center.lat * Math.PI) / 180);
+    const n = Math.floor(radiusKm / stepKm);
+    const pts = [];
+    for (let dy = -n; dy <= n; dy++) {
+      for (let dx = -n; dx <= n; dx++) {
+        const x = dx * stepKm;
+        const y = dy * stepKm;
+        const dist = Math.hypot(x, y);
+        dist <= radiusKm + 1e-9 &&
+          pts.push({ lat: center.lat + y / kmLat, lng: center.lng + x / kmLng, dist });
+      }
+    }
+    return pts.sort((p, q) => p.dist - q.dist);
+  }
+  function gridUrl(term, place, zoom) {
+    return place.lat != null
+      ? `https://www.google.com/maps/search/${encodeURIComponent(term)}/@${place.lat.toFixed(6)},${place.lng.toFixed(6)},${zoom}z`
+      : `https://www.google.com/maps/search/${encodeURIComponent((term + " " + place.text).trim())}`;
+  }
+  async function runGrid({ terms, locs }) {
+    const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const sendTab = (msg) =>
+      new Promise((res) =>
+        chrome.tabs.sendMessage(i, msg, (resp) =>
+          res(chrome.runtime.lastError ? null : resp),
+        ),
+      );
+    const zoom = parseInt(document.getElementById("gridZoom").value, 10) || 14;
+    const radius = parseFloat(document.getElementById("gridRadius").value) || 0;
+    const step = Math.max(0.5, parseFloat(document.getElementById("gridStep").value) || 3);
+    const enrich = document.getElementById("enrichDetails").checked;
+    const unique = new Map();
+    let stopped = false;
+    const gotoAndWait = (url) =>
+      new Promise((res) => {
+        const done = () => {
+          chrome.tabs.onUpdated.removeListener(onUpdated);
+          res();
+        };
+        const onUpdated = (id, info) => {
+          id === i && info.status === "complete" && done();
+        };
+        chrome.tabs.onUpdated.addListener(onUpdated);
+        chrome.tabs.update(i, { url, active: true }, () => setTimeout(done, 30000));
+      });
+    const resolveCenter = async (loc) => {
+      await gotoAndWait(
+        `https://www.google.com/maps/search/${encodeURIComponent(loc)}`,
+      );
+      for (let t = 0; t < 20; t++) {
+        const tab = await new Promise((res) => chrome.tabs.get(i, res));
+        const m = tab && tab.url && tab.url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+        await sleep(700);
+      }
+      return null;
+    };
+
+    e.classList.remove("btn-primary");
+    e.classList.add("btn-danger");
+    e.innerHTML =
+      '<span class="material-symbols-outlined" aria-hidden="true">stop_circle</span><span>Stop Extracting Data</span>';
+    e.setAttribute("aria-label", "Stop extraction");
+    pe = () => {
+      stopped = true;
+      sendTab({ action: "stopPreload" });
+    };
+    const status = (title, line) => {
+      n.innerHTML = `
+      <div class="progress-card fade-in" role="status" aria-live="polite">
+        <div class="progress-header"><div class="spinner" aria-hidden="true"></div><h4>${xe(title)}</h4></div>
+        <div class="progress-info"><span>${xe(line)}</span></div>
+      </div>`;
+    };
+
+    const places = [];
+    for (let k = 0; k < locs.length && !stopped; k++) {
+      const loc = locs[k];
+      const center = !loc ? null : parseCoords(loc) || (radius > 0 ? (status("Resolvendo locais...", loc), await resolveCenter(loc)) : null);
+      if (radius > 0 && center) {
+        gridPoints(center, radius, step).forEach((pt, idx) =>
+          places.push({
+            lat: pt.lat,
+            lng: pt.lng,
+            label: `${loc || "ponto"} · ponto ${idx + 1} (${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)})`,
+          }),
+        );
+      } else if (center) {
+        places.push({ lat: center.lat, lng: center.lng, label: loc });
+      } else {
+        places.push({ text: loc, label: loc });
+      }
+    }
+    const combos = [];
+    terms.forEach((term) => places.forEach((place) => combos.push({ term, place })));
+    if (!stopped && combos.length > 30 && !confirm(`Essa busca fará ${combos.length} pesquisas no Maps (${terms.length} termos × ${places.length} pontos) e pode demorar bastante. Continuar?`)) {
+      stopped = true;
+      unique.clear();
+    }
+    const progress = (idx, combo, line) => {
+      n.innerHTML = `
+      <div class="progress-card fade-in" role="status" aria-live="polite">
+        <div class="progress-header"><div class="spinner" aria-hidden="true"></div><h4>Busca em grade: ${idx + 1} de ${combos.length}</h4></div>
+        <div class="progress-info"><span>${xe(combo.term)}${combo.place.label ? " — " + xe(combo.place.label) : ""}</span></div>
+        <div class="progress-info" style="margin-top: 8px;"><span>${xe(line)} · ${unique.size} empresas únicas até agora</span></div>
+      </div>`;
+    };
+
+    for (let idx = 0; idx < combos.length && !stopped; idx++) {
+      const combo = combos[idx];
+      progress(idx, combo, "Abrindo busca...");
+      await gotoAndWait(gridUrl(combo.term, combo.place, zoom));
+      let hasFeed = false;
+      for (let t = 0; t < 35 && !stopped && !hasFeed; t++) {
+        const ping = await sendTab({ action: "ping" });
+        hasFeed = !!(ping && ping.hasFeed);
+        hasFeed || (await sleep(700));
+      }
+      if (!hasFeed) continue;
+      await sleep(1500);
+      progress(idx, combo, "Carregando todos os resultados...");
+      await sendTab({ action: "preloadContent" });
+      progress(idx, combo, enrich ? "Extraindo e enriquecendo..." : "Extraindo...");
+      const resp = await sendTab({ action: "getCompanies", enrich });
+      ((resp && resp.companies) || []).forEach((c) => {
+        const key =
+          c["Place ID"] ||
+          c["Google Maps URL"] ||
+          `${c["Business Name"]}|${c.Address || ""}`;
+        const prev = unique.get(key);
+        if (prev) {
+          prev.Appearances += 1;
+        } else {
+          unique.set(key, {
+            ...c,
+            "Search Term": combo.term,
+            "Search Location": combo.place.label,
+            Appearances: 1,
+          });
+        }
+      });
+    }
+
+    pe = null;
+    r = !1;
+    d();
+    g = terms[0];
+    const all = Array.from(unique.values());
+    all.length ? be(all, stopped) : ge(stopped ? "Busca cancelada." : "No companies found.");
+  }
+  function ge(e) {
+    n.innerHTML = `\n      <div class="empty-state fade-in" role="alert">\n        <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-error);">error</span>\n        <h3>${xe(e)}</h3>\n        <p>Please try again or check the original tab for any issues.</p>\n      </div>\n    `;
+  }
+  function be(e, a = !1) {
+    if ((console.log("Displaying results:", e), 0 === e.length))
+      return void ge("No companies found.");
+    const o = (function (e) {
+      return e.map((e) => {
+        const t = { ...e };
+        if (t["Review Count"]) {
+          const e = String(t["Review Count"])
+              .replace(/^\(/, "")
+              .replace(/\)$/, "")
+              .replace(/,/g, "")
+              .trim(),
+            n = parseInt(e, 10);
+          t["Review Count"] = isNaN(n) ? 0 : n;
+        }
+        return t;
+      });
+    })(e);
+    m = o;
+    chrome.storage.local.set({ lastResults: { items: o, query: g, savedAt: Date.now() } });
+    const s = ye(o);
+    p = s;
+    const i = he(o, s),
+      r = JSON.stringify(o, null, 2);
+    y = r;
+    const l = we(o, s),
+      d = a ? '<span class="stopped-indicator">(Stopped early)</span>' : "",
+      c = h
+        .map(
+          (e) =>
+            `<option value="${e.listId}">${xe(e.name)} (${e.itemCount} items)</option>`,
+        )
+        .join("");
+    let u = `\n      <div class="results-header fade-in">\n        <div class="results-info">\n          <span class="material-symbols-outlined" aria-hidden="true">analytics</span>\n          <span>Found <strong>${e.length}</strong> companies with <strong>${s.length}</strong> data fields ${d}</span>\n        </div>\n        <div class="results-actions">\n          <div class="dropdown">\n            <button id="copyAsButton" class="btn btn-success dropdown-toggle" aria-label="Copy data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>\n              <span>Copy As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="copyAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="copy-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-excel">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (TSV)</span>\n              </button>\n            </div>\n          </div>\n\n          <div class="dropdown">\n            <button id="downloadAsButton" class="btn dropdown-toggle" aria-label="Download data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">download</span>\n              <span>Download As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="downloadAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="download-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-xlsx">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (XLSX)</span>\n              </button>\n            </div>\n          </div>\n        </div>\n      </div>\n\n      <div class="list-selector-row fade-in">\n        <label for="listSelector">\n          <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">playlist_add</span>\n          Save to List:\n        </label>\n        <select class="list-selector" id="listSelector">\n          <option value="">Select a list...</option>\n          ${c}\n        </select>\n        <button class="btn-new-list" id="newListFromResults">\n          <span class="material-symbols-outlined">add</span>\n          New List\n        </button>\n        <button class="btn btn-primary btn-small btn-add-to-list" id="addToListBtn" ${f ? "" : "disabled"}>\n          <span class="material-symbols-outlined">playlist_add_check</span>\n          Add to List\n        </button>\n      </div>\n\n      <div class="columns-info fade-in">\n        <strong>Data Fields:</strong> ${s.join(", ")}\n      </div>\n\n      <div class="view-tabs fade-in" role="tablist" aria-label="Data view options">\n        <button id="tableViewTab" class="tab-button active" role="tab" aria-selected="true" aria-controls="tableView">\n          <span class="material-symbols-outlined" aria-hidden="true">table_chart</span>\n          <span>Table View</span>\n        </button>\n        <button id="jsonViewTab" class="tab-button" role="tab" aria-selected="false" aria-controls="jsonView">\n          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n          <span>JSON View</span>\n        </button>\n      </div>\n\n      <div id="viewContent" class="view-content fade-in">\n        <div id="tableView" class="view-panel active" role="tabpanel" aria-labelledby="tableViewTab">\n          <div class="table-container">\n            <div class="table-wrapper results-table-container">\n              ${l}\n            </div>\n          </div>\n        </div>\n        <div id="jsonView" class="view-panel" role="tabpanel" aria-labelledby="jsonViewTab" hidden>\n          <div class="json-container">\n            <pre class="json-display"><code>${xe(r)}</code></pre>\n          </div>\n        </div>\n      </div>\n    `;
+    ((n.innerHTML = u),
+      (t.style.display = "inline-flex"),
+      Le(),
+      (function () {
+        const e = document.getElementById("tableViewTab"),
+          t = document.getElementById("jsonViewTab"),
+          n = document.getElementById("tableView"),
+          a = document.getElementById("jsonView");
+        (e &&
+          (e.addEventListener("click", function () {
+            ke("table", e, t, n, a);
+          }),
+          e.addEventListener("keydown", function (o) {
+            ("Enter" !== o.key && " " !== o.key) ||
+              (o.preventDefault(), ke("table", e, t, n, a));
+          })),
+          t &&
+            (t.addEventListener("click", function () {
+              ke("json", e, t, n, a);
+            }),
+            t.addEventListener("keydown", function (o) {
+              ("Enter" !== o.key && " " !== o.key) ||
+                (o.preventDefault(), ke("json", e, t, n, a));
+            })));
+      })(),
+      (function (e, t) {
+        (document.querySelectorAll(".dropdown").forEach((n) => {
+          const a = n.querySelector(".dropdown-toggle"),
+            o = n.querySelector(".dropdown-menu"),
+            s = n.querySelectorAll(".dropdown-item");
+          a &&
+            o &&
+            (a.addEventListener("click", function (e) {
+              e.stopPropagation();
+              const t = o.classList.contains("show");
+              (document.querySelectorAll(".dropdown-menu.show").forEach((e) => {
+                e.classList.remove("show");
+                const t = e.previousElementSibling;
+                t && t.setAttribute("aria-expanded", "false");
+              }),
+                t
+                  ? (o.classList.remove("show"),
+                    a.setAttribute("aria-expanded", "false"))
+                  : (o.classList.add("show"),
+                    a.setAttribute("aria-expanded", "true"),
+                    s[0]?.focus()));
+            }),
+            s.forEach((n) => {
+              n.addEventListener("click", function (n) {
+                (n.stopPropagation(),
+                  (function (e, t, n, a) {
+                    const o = a.innerHTML;
+                    switch (e) {
+                      case "copy-csv":
+                        navigator.clipboard
+                          .writeText(t)
+                          .then(function () {
+                            ((a.innerHTML =
+                              '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Copied!</span>'),
+                              setTimeout(() => {
+                                a.innerHTML = o;
+                              }, 2e3));
+                          })
+                          .catch(function (e) {
+                            (console.error("Copy failed:", e),
+                              (a.innerHTML =
+                                '<span class="material-symbols-outlined" aria-hidden="true">error</span><span>Copy failed</span>'),
+                              setTimeout(() => {
+                                a.innerHTML = o;
+                              }, 2e3));
+                          });
+                        break;
+                      case "copy-json":
+                        navigator.clipboard
+                          .writeText(n)
+                          .then(function () {
+                            ((a.innerHTML =
+                              '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Copied!</span>'),
+                              setTimeout(() => {
+                                a.innerHTML = o;
+                              }, 2e3));
+                          })
+                          .catch(function (e) {
+                            (console.error("Copy failed:", e),
+                              (a.innerHTML =
+                                '<span class="material-symbols-outlined" aria-hidden="true">error</span><span>Copy failed</span>'),
+                              setTimeout(() => {
+                                a.innerHTML = o;
+                              }, 2e3));
+                          });
+                        break;
+                      case "copy-excel":
+                        const e = (function (e, t) {
+                          let n = t.map((e) => fe(e)).join("\t") + "\n";
+                          return (
+                            e.forEach((e) => {
+                              const a = t.map((t) => {
+                                const n = e[t] || "";
+                                return fe(String(n));
+                              });
+                              n += a.join("\t") + "\n";
+                            }),
+                            n
+                          );
+                        })(m, p);
+                        navigator.clipboard
+                          .writeText(e)
+                          .then(function () {
+                            ((a.innerHTML =
+                              '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Copied!</span>'),
+                              setTimeout(() => {
+                                a.innerHTML = o;
+                              }, 2e3));
+                          })
+                          .catch(function (e) {
+                            (console.error("Copy failed:", e),
+                              (a.innerHTML =
+                                '<span class="material-symbols-outlined" aria-hidden="true">error</span><span>Copy failed</span>'),
+                              setTimeout(() => {
+                                a.innerHTML = o;
+                              }, 2e3));
+                          });
+                        break;
+                      case "download-csv":
+                        (Te(t, ve("csv")),
+                          (a.innerHTML =
+                            '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Downloaded!</span>'),
+                          setTimeout(() => {
+                            a.innerHTML = o;
+                          }, 2e3));
+                        break;
+                      case "download-json":
+                        (Se(n, ve("json")),
+                          (a.innerHTML =
+                            '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Downloaded!</span>'),
+                          setTimeout(() => {
+                            a.innerHTML = o;
+                          }, 2e3));
+                        break;
+                      case "download-xlsx":
+                        (Ce(m, p, ve("xlsx")),
+                          (a.innerHTML =
+                            '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Downloaded!</span>'),
+                          setTimeout(() => {
+                            a.innerHTML = o;
+                          }, 2e3));
+                    }
+                  })(this.getAttribute("data-action"), e, t, a),
+                  o.classList.remove("show"),
+                  a.setAttribute("aria-expanded", "false"));
+              });
+            }),
+            o.addEventListener("keydown", function (e) {
+              const t = document.activeElement,
+                n = Array.from(s),
+                i = n.indexOf(t);
+              "ArrowDown" === e.key
+                ? (e.preventDefault(), n[(i + 1) % n.length].focus())
+                : "ArrowUp" === e.key
+                  ? (e.preventDefault(),
+                    n[(i - 1 + n.length) % n.length].focus())
+                  : "Escape" === e.key &&
+                    (e.preventDefault(),
+                    o.classList.remove("show"),
+                    a.setAttribute("aria-expanded", "false"),
+                    a.focus());
+            }));
+        }),
+          document.addEventListener("click", function () {
+            document.querySelectorAll(".dropdown-menu.show").forEach((e) => {
+              e.classList.remove("show");
+              const t = e.previousElementSibling;
+              t && t.setAttribute("aria-expanded", "false");
+            });
+          }));
+      })(i, r),
+      (function () {
+        const e = document.getElementById("listSelector"),
+          t = document.getElementById("newListFromResults"),
+          n = document.getElementById("addToListBtn");
+        (e &&
+          (e.addEventListener("change", function () {
+            ((f = this.value || null), n && (n.disabled = !f));
+          }),
+          f && ((e.value = f), n && (n.disabled = !1))),
+          t &&
+            t.addEventListener("click", function () {
+              Y(!0);
+            }),
+          n && n.addEventListener("click", se));
+      })());
+  }
+  function ye(e) {
+    const t = new Set();
+    e.forEach((e) => {
+      Object.keys(e).forEach((e) => {
+        t.add(e);
+      });
+    });
+    const n = [];
+    return (
+      [
+        "Position",
+        "Organic Rank",
+        "Business Name",
+        "Sponsored",
+        "Category",
+        "Secondary Categories",
+        "Rating",
+        "Review Count",
+        "Phone Number",
+        "Website",
+        "Address",
+        "Google Maps URL",
+        "Place ID",
+        "Latitude",
+        "Longitude",
+        "Search Term",
+        "Search Location",
+        "Appearances",
+        "Price Range",
+      ].forEach((e) => {
+        t.has(e) && (n.push(e), t.delete(e));
+      }),
+      n.push(...Array.from(t).sort()),
+      n
+    );
+  }
+  function he(e, t) {
+    let n = "\ufeff";
+    return (
+      (n += t.map((e) => Ie(e)).join(",") + "\n"),
+      e.forEach((e) => {
+        const a = t.map((t) => {
+          const n = e[t] || "";
+          return Ie(String(n));
+        });
+        n += a.join(",") + "\n";
+      }),
+      n
+    );
+  }
+  function fe(e) {
+    return e
+      ? String(e).replace(/\t/g, " ").replace(/\n/g, " ").replace(/\r/g, "")
+      : "";
+  }
+  function ve(e) {
+    const t = new Date().toISOString().slice(0, 19).replace(/[:.]/g, "-");
+    return `${g
+      .toLowerCase()
+      .replace(/\s+/g, "_")
+      .replace(/[^a-z0-9_-]/g, "")
+      .substring(0, 50)}_${t}.${e}`;
+  }
+  function we(e, t) {
+    let n = `\n      <table class="data-table" role="table" aria-label="Business data results">\n        <thead>\n          <tr role="row">\n            ${t
+      .map((e) => {
+        const t = c === e,
+          n = t
+            ? "asc" === u
+              ? "arrow_upward"
+              : "arrow_downward"
+            : "unfold_more",
+          a = t
+            ? "Sorted " + ("asc" === u ? "ascending" : "descending")
+            : "Not sorted";
+        return `<th class="sortable" data-column="${xe(e)}" role="columnheader" tabindex="0" aria-sort="${t ? ("asc" === u ? "ascending" : "descending") : "none"}" aria-label="${xe(e)}, ${a}, click to sort">\n                <div class="th-content">\n                  <span>${xe(e)}</span>\n                  <span class="material-symbols-outlined sort-icon" aria-hidden="true">${n}</span>\n                </div>\n              </th>`;
+      })
+      .join("")}\n          </tr>\n        </thead>\n        <tbody>\n    `;
+    return (
+      e.forEach((e) => {
+        ((n += '<tr role="row">'),
+          t.forEach((t) => {
+            const a = e[t] || "",
+              o = /^https?:\/\//i.test(a);
+            "Google Maps URL" === t && a
+              ? (n += `<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Maps URL</a></td>`)
+              : "Booking URL" === t && a
+                ? (n += `<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Booking URL</a></td>`)
+                : "Website" === t && a
+                  ? (n += `<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Website</a></td>`)
+                  : t.endsWith(" href") && o
+                    ? (n += `<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Link</a></td>`)
+                    : (n += `<td role="cell">${xe(String(a))}</td>`);
+          }),
+          (n += "</tr>"));
+      }),
+      (n += "</tbody></table>"),
+      n
+    );
+  }
+  function Ee(e) {
+    c === e ? (u = "asc" === u ? "desc" : "asc") : ((c = e), (u = "asc"));
+    const t = (function (e, t, n) {
+        const a = [...e];
+        return (
+          a.sort((e, a) => {
+            let o = e[t],
+              s = a[t];
+            const i = null == o || "" === o,
+              r = null == s || "" === s;
+            if (i && r) return 0;
+            if (i) return "asc" === n ? -1 : 1;
+            if (r) return "asc" === n ? 1 : -1;
+            if (((o = String(o)), (s = String(s)), ["Rating", "Position", "Organic Rank", "Appearances"].includes(t))) {
+              const e = parseFloat(o),
+                t = parseFloat(s);
+              if (!isNaN(e) && !isNaN(t)) return "asc" === n ? e - t : t - e;
+            }
+            if ("Review Count" === t) {
+              const e = o.match(/\d+/g),
+                t = s.match(/\d+/g);
+              if (e && t) {
+                const a = parseInt(e.join("").replace(/,/g, "")),
+                  o = parseInt(t.join("").replace(/,/g, ""));
+                return "asc" === n ? a - o : o - a;
+              }
+            }
+            if ("Extraction Date" === t) {
+              const e = new Date(o),
+                t = new Date(s);
+              if (!isNaN(e) && !isNaN(t)) return "asc" === n ? e - t : t - e;
+            }
+            const l = o.toLowerCase().localeCompare(s.toLowerCase());
+            return "asc" === n ? l : -l;
+          }),
+          a
+        );
+      })(m, c, u),
+      n = we(t, p),
+      a = document.querySelector(".table-wrapper");
+    a && ((a.innerHTML = n), Le());
+  }
+  function Le() {
+    document.querySelectorAll("th.sortable").forEach((e) => {
+      ((e.style.cursor = "pointer"),
+        e.addEventListener("click", function () {
+          Ee(this.getAttribute("data-column"));
+        }),
+        e.addEventListener("keydown", function (e) {
+          ("Enter" !== e.key && " " !== e.key) ||
+            (e.preventDefault(), Ee(this.getAttribute("data-column")));
+        }));
+    });
+  }
+  function ke(e, t, n, a, o) {
+    ((b = e),
+      "table" === e
+        ? (t.classList.add("active"),
+          t.setAttribute("aria-selected", "true"),
+          n.classList.remove("active"),
+          n.setAttribute("aria-selected", "false"),
+          a.classList.add("active"),
+          a.removeAttribute("hidden"),
+          o.classList.remove("active"),
+          o.setAttribute("hidden", ""))
+        : (n.classList.add("active"),
+          n.setAttribute("aria-selected", "true"),
+          t.classList.remove("active"),
+          t.setAttribute("aria-selected", "false"),
+          o.classList.add("active"),
+          o.removeAttribute("hidden"),
+          a.classList.remove("active"),
+          a.setAttribute("hidden", "")));
+  }
+  function xe(e) {
+    const t = document.createElement("div");
+    return ((t.textContent = e), t.innerHTML);
+  }
+  function Ie(e) {
+    if (!e) return "";
+    const t = String(e);
+    return t.includes(",") ||
+      t.includes('"') ||
+      t.includes("\n") ||
+      t.includes("\r") ||
+      t.startsWith(" ") ||
+      t.endsWith(" ")
+      ? `"${t.replace(/"/g, '""')}"`
+      : t;
+  }
+  function Te(e, t) {
+    const n = new Blob([e], { type: "text/csv;charset=utf-8;" }),
+      a = document.createElement("a"),
+      o = URL.createObjectURL(n);
+    (a.setAttribute("href", o),
+      a.setAttribute("download", t),
+      (a.style.visibility = "hidden"),
+      document.body.appendChild(a),
+      a.click(),
+      document.body.removeChild(a),
+      setTimeout(() => URL.revokeObjectURL(o), 100));
+  }
+  function Se(e, t) {
+    const n = new Blob([e], { type: "application/json;charset=utf-8;" }),
+      a = document.createElement("a"),
+      o = URL.createObjectURL(n);
+    (a.setAttribute("href", o),
+      a.setAttribute("download", t),
+      (a.style.visibility = "hidden"),
+      document.body.appendChild(a),
+      a.click(),
+      document.body.removeChild(a),
+      setTimeout(() => URL.revokeObjectURL(o), 100));
+  }
+  function Ce(e, t, n) {
+    const a = [t];
+    e.forEach((e) => {
+      const n = t.map((t) => e[t] || "");
+      a.push(n);
+    });
+    const o = XLSX.utils.aoa_to_sheet(a),
+      s = t.map((t) => {
+        const n = Math.max(
+          t.length,
+          ...e.map((e) => String(e[t] || "").length),
+        );
+        return { wch: Math.min(n + 2, 50) };
+      });
+    o["!cols"] = s;
+    const i = XLSX.utils.book_new();
+    (XLSX.utils.book_append_sheet(i, o, "Business Data"), XLSX.writeFile(i, n));
+  }
+});

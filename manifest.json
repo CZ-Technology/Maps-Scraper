@@ -12,10 +12,8 @@
   "permissions": [
     "activeTab",
     "tabs",
-    "storage"
-  ],
-  "host_permissions": [
-    "https://*.supabase.co/*"
+    "storage",
+    "unlimitedStorage"
   ],
   "action": {
     "default_icon": {

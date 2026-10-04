@@ -84,26 +84,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'All items must be non-null objects' }, 400)
   }
 
-  // Read config
-  const { data: configRows } = await supabase.from('config').select('key, value')
-  const config = Object.fromEntries((configRows || []).map((r: { key: string; value: string }) => [r.key, parseInt(r.value, 10)]))
-  const dailyLimit = config['daily_item_limit'] || 1000
-
-  // Check today's usage
+  // Limite diário removido para permitir extrações ilimitadas
   const today = new Date().toISOString().split('T')[0]
-  const { data: usageRow } = await supabase
-    .from('daily_usage')
-    .select('items_added')
-    .eq('user_id', user.id)
-    .eq('date', today)
-    .single()
-
-  const currentUsage = usageRow?.items_added || 0
-  const remaining = Math.max(0, dailyLimit - currentUsage)
-
-  if (remaining <= 0) {
-    return json({ added: 0, duplicates: 0, limitExceeded: items.length, failed: 0, remaining: 0 }, 429)
-  }
+  const remaining = 999999999 // Número arbitrariamente grande para bypassar o limite
 
   // Verify list belongs to this user
   const { data: list, error: listError } = await supabase

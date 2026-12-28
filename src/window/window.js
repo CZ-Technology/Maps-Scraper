@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", function () {
       .map((e) => {
         const t = new Date(e.createdAt).toLocaleDateString(),
           n = new Date(e.expiresAt).toLocaleDateString();
-        return `\n        <div class="list-accordion-item" data-list-id="${e.listId}">\n          <div class="list-accordion-header" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n            <div class="list-accordion-toggle">\n              <span class="material-symbols-outlined">chevron_right</span>\n            </div>\n            <div class="list-accordion-info">\n              <div class="list-accordion-name">${xe(e.name)}</div>\n              <div class="list-accordion-meta">\n                <span><span class="material-symbols-outlined">inventory_2</span> ${e.itemCount} items</span>\n                <span><span class="material-symbols-outlined">event</span> ${t}</span>\n              </div>\n              ${e.runInfo ? `<div class="list-accordion-meta"><span>${xe(e.runInfo)}</span></div>` : ""}\n            </div>\n            <div class="list-accordion-actions" onclick="event.stopPropagation();">\n              <div class="accordion-export-dropdown">\n                <button class="btn-icon" title="Export list" data-action="export-toggle" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">download</span>\n                </button>\n                <div class="accordion-export-menu" data-list-id="${e.listId}">\n                  <button data-action="export" data-format="csv" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">CSV</button>\n                  <button data-action="export" data-format="json" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">JSON</button>\n                  <button data-action="export" data-format="xlsx" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">Excel</button>\n                </div>\n              </div>\n              <button class="btn-icon btn-danger" title="Delete list" data-action="delete" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n                <span class="material-symbols-outlined">delete</span>\n              </button>\n            </div>\n          </div>\n          <div class="list-accordion-content" data-list-id="${e.listId}">\n            <div class="list-accordion-loading">\n              <div class="spinner"></div>\n              <span>Loading items...</span>\n            </div>\n          </div>\n        </div>\n      `;
+        return `\n        <div class="list-accordion-item" data-list-id="${e.listId}">\n          <div class="list-accordion-header" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n            <div class="list-accordion-toggle">\n              <span class="material-symbols-outlined">chevron_right</span>\n            </div>\n            <div class="list-accordion-info">\n              <div class="list-accordion-name">${xe(e.name)}</div>\n              <div class="list-accordion-meta">\n                <span><span class="material-symbols-outlined">inventory_2</span> ${e.itemCount} items</span>\n                <span><span class="material-symbols-outlined">event</span> ${t}</span>\n              </div>\n              ${e.runInfo ? `<div class="list-accordion-meta"><span>${xe(e.runInfo)}</span></div>` : ""}\n            </div>\n            <div class="list-accordion-actions" onclick="event.stopPropagation();">\n                <button class="btn-icon" title="Completar perfis" aria-label="Completar perfis" data-action="complete-profiles" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">fact_check</span>\n                </button>\n                <button class="btn-icon" title="Exportar para o CRM" aria-label="Exportar para o CRM" data-action="export-crm" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">contacts</span>\n                </button>\n              <div class="accordion-export-dropdown">\n                <button class="btn-icon" title="Export list" data-action="export-toggle" data-list-id="${e.listId}">\n                  <span class="material-symbols-outlined">download</span>\n                </button>\n                <div class="accordion-export-menu" data-list-id="${e.listId}">\n                  <button data-action="export" data-format="csv" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">CSV</button>\n                  <button data-action="export" data-format="json" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">JSON</button>\n                  <button data-action="export" data-format="xlsx" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">Excel</button>\n                </div>\n              </div>\n              <button class="btn-icon btn-danger" title="Delete list" data-action="delete" data-list-id="${e.listId}" data-list-name="${xe(e.name)}">\n                <span class="material-symbols-outlined">delete</span>\n              </button>\n            </div>\n          </div>\n          <div class="list-accordion-content" data-list-id="${e.listId}">\n            <div class="list-accordion-loading">\n              <div class="spinner"></div>\n              <span>Loading items...</span>\n            </div>\n          </div>\n        </div>\n      `;
       })
       .join("");
     ((e.innerHTML = `<div class="list-accordion">${a}</div>`),
@@ -153,6 +153,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 e !== n && e.classList.remove("show");
               }),
               n.classList.toggle("show"));
+          });
+        }),
+      document
+        .querySelectorAll('[data-action="complete-profiles"], [data-action="export-crm"]')
+        .forEach((btn) => {
+          btn.addEventListener("click", async (ev) => {
+            ev.stopPropagation();
+            const id = btn.dataset.listId;
+            const items = await window.ListsAPI.getAllListItems(null, null, id);
+            const term = searchTermFromList(h.find((l) => l.listId === id));
+            btn.dataset.action === "export-crm" ? exportCrm(items, term) : openProfiles(items, term);
           });
         }),
       document.querySelectorAll('[data-action="export"]').forEach((e) => {
@@ -1041,14 +1052,30 @@ document.addEventListener("DOMContentLoaded", function () {
       ? `https://www.google.com/maps/search/${encodeURIComponent(term)}/@${place.lat.toFixed(6)},${place.lng.toFixed(6)},${zoom}z`
       : `https://www.google.com/maps/search/${encodeURIComponent((term + " " + place.text).trim())}`;
   }
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  const sendTab = (msg) =>
+    new Promise((res) =>
+      chrome.tabs.sendMessage(i, msg, (resp) =>
+        res(chrome.runtime.lastError ? null : resp),
+      ),
+    );
+  const gotoAndWait = (url) =>
+    new Promise((res) => {
+      const done = () => {
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        res();
+      };
+      const onUpdated = (id, info) => {
+        id === i && info.status === "complete" && done();
+      };
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.update(i, { url, active: true }, () => setTimeout(done, 30000));
+    });
+  const onCaptcha = async () => {
+    const tab = await new Promise((res) => chrome.tabs.get(i, res));
+    return !!(tab && tab.url && /google\.[a-z.]+\/sorry\//i.test(tab.url));
+  };
   async function runGrid({ terms, locs }) {
-    const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-    const sendTab = (msg) =>
-      new Promise((res) =>
-        chrome.tabs.sendMessage(i, msg, (resp) =>
-          res(chrome.runtime.lastError ? null : resp),
-        ),
-      );
     const zoom = parseInt(document.getElementById("gridZoom").value, 10) || 14;
     const radius = parseFloat(document.getElementById("gridRadius").value) || 0;
     const step = Math.max(0.5, parseFloat(document.getElementById("gridStep").value) || 3);
@@ -1057,18 +1084,6 @@ document.addEventListener("DOMContentLoaded", function () {
     runLabel = terms.join(", ") + (locs.some(Boolean) ? " — " + locs.filter(Boolean).join("; ") : "");
     const unique = new Map();
     let stopped = false;
-    const gotoAndWait = (url) =>
-      new Promise((res) => {
-        const done = () => {
-          chrome.tabs.onUpdated.removeListener(onUpdated);
-          res();
-        };
-        const onUpdated = (id, info) => {
-          id === i && info.status === "complete" && done();
-        };
-        chrome.tabs.onUpdated.addListener(onUpdated);
-        chrome.tabs.update(i, { url, active: true }, () => setTimeout(done, 30000));
-      });
     const resolveCenter = async (loc) => {
       await gotoAndWait(
         `https://www.google.com/maps/search/${encodeURIComponent(loc)}`,
@@ -1133,10 +1148,6 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="progress-info" style="margin-top: 8px;"><span>${xe(line)} · ${unique.size} empresas únicas até agora</span></div>
         ${elapsed()}
       </div>`;
-    };
-    const onCaptcha = async () => {
-      const tab = await new Promise((res) => chrome.tabs.get(i, res));
-      return !!(tab && tab.url && /google\.[a-z.]+\/sorry\//i.test(tab.url));
     };
     let delaySec = 0;
     let tNav = 0, tScroll = 0, tExtract = 0, tPause = 0, tCaptcha = 0, done = 0, fastFallbacks = 0;
@@ -1227,6 +1238,249 @@ document.addEventListener("DOMContentLoaded", function () {
     const all = Array.from(unique.values());
     all.length ? be(all, stopped) : ge(stopped ? "Busca cancelada." : "No companies found.");
   }
+  // ---------- Completar perfis e exportar para o CRM ----------
+  const PU = ProfileUtils;
+  const profilePanel = document.getElementById("profilePanel");
+  const storedKey = (key) => `profile_${key}`;
+  // Só listas automáticas ("termo · data") têm o termo no nome.
+  const searchTermFromList = (list) => ((list && list.name.match(/^(.+) · \d{2}\/\d{2}\/\d{4}/)) || [])[1] || "";
+  const withTerm = (items, term) =>
+    items.map((it) => (it["Search Term"] || !term || term === "business-data" ? it : { ...it, "Search Term": term }));
+
+  function showProfilePanel(html, actions) {
+    profilePanel.innerHTML = `${html}<div class="profile-actions"></div>`;
+    const bar = profilePanel.querySelector(".profile-actions");
+    actions.forEach(([label, style, onClick]) => {
+      const btn = document.createElement("button");
+      btn.className = `btn btn-small ${style}`;
+      btn.textContent = label;
+      btn.addEventListener("click", () => onClick(btn));
+      bar.appendChild(btn);
+    });
+    profilePanel.hidden = false;
+  }
+  const closeProfilePanel = () => (profilePanel.hidden = true);
+
+  async function loadProfiles(items) {
+    const keys = items.map((it) => storedKey(PU.companyIds(it).key));
+    const data = await chrome.storage.local.get(keys);
+    return keys.map((key) => data[key]);
+  }
+
+  async function exportCrm(items, term) {
+    if (r) return k("info", "Aguarde", "Há uma extração ou coleta em andamento.");
+    if (!items.length) return k("error", "Nada para exportar", "Esta lista está vazia.");
+    try {
+      const list = withTerm(items, term);
+      const profiles = await loadProfiles(list);
+      const { rows, skipped } = PU.crmRows(list);
+      const day = PU.isoDate(Date.now());
+      Te(PU.toCsv(PU.CRM_COLUMNS, rows), `crm-contatos-${day}.csv`);
+      Ce(list.map((it, idx) => PU.analysisRow(it, profiles[idx])), PU.ANALYSIS_COLUMNS, `analise-gmn-${day}.xlsx`);
+      const reasons = [
+        [skipped.semTelefone, "sem telefone"],
+        [skipped.telefoneInvalido, "com telefone inválido"],
+        [skipped.telefoneRepetido, "com telefone repetido"],
+      ].filter(([count]) => count);
+      const out = reasons.reduce((sum, [count]) => sum + count, 0);
+      const pending = profiles.filter((x) => !x).length;
+      showProfilePanel(
+        `<h4>Exportação para o CRM</h4>
+        <p>Contatos no arquivo do CRM: <strong>${rows.length}</strong>. Empresas no arquivo da análise: <strong>${list.length}</strong>.</p>
+        <p>${out ? `Fora do arquivo do CRM: <strong>${out}</strong> (${reasons.map((x) => x.join(" ")).join(", ")}).` : "Nenhuma empresa ficou de fora."}</p>
+        ${pending ? `<p>Ainda não completadas: ${pending}. Os campos do perfil delas saem como "${PU.NAO_CARREGOU}".</p>` : ""}`,
+        [["Fechar", "btn-secondary", closeProfilePanel]],
+      );
+    } catch (err) {
+      console.error("CRM export failed:", err);
+      k("error", "Falha ao exportar", err.message || "Não foi possível gerar os arquivos.");
+    }
+  }
+
+  async function openProfiles(items, term) {
+    if (r) return k("info", "Aguarde", "Há uma extração ou coleta em andamento.");
+    const profiles = await loadProfiles(items);
+    const seen = new Set();
+    const options = items
+      .map((it, idx) => ({ it, ids: PU.companyIds(it), saved: profiles[idx] }))
+      .filter(({ ids }) => (ids.chij || ids.hex) && !seen.has(ids.key) && seen.add(ids.key));
+    const noId = items.filter((it) => !PU.companyIds(it).chij && !PU.companyIds(it).hex).length;
+    const row = ({ it, saved }, idx) => {
+      const info = [
+        it.Rating && `nota ${it.Rating}`,
+        it["Review Count"] !== undefined && `${String(it["Review Count"]).replace(/[()]/g, "")} avaliações`,
+        saved && `${saved.complete ? "completo" : "incompleto"} em ${saved.collectedAt}`,
+      ].filter(Boolean);
+      return `<li><label><input type="checkbox" data-idx="${idx}"> ${xe(it["Business Name"] || "Sem nome")}${info.length ? ` <small>(${xe(info.join(" · "))})</small>` : ""}</label></li>`;
+    };
+    showProfilePanel(
+      `<h4>Completar perfis</h4>
+      <p>Escolha as empresas. Cada perfil abre na aba do Maps, que precisa ficar visível.</p>
+      ${noId ? `<p>${noId} sem link do Maps não podem ser completadas.</p>` : ""}
+      <label><input type="checkbox" id="profilesAll"> Selecionar todas (menos as já completas)</label>
+      <ul class="profile-list">${options.map(row).join("")}</ul>`,
+      [
+        ["Completar 0 perfis", "btn-primary", () => start()],
+        ["Fechar", "btn-secondary", closeProfilePanel],
+      ],
+    );
+    const boxes = [...profilePanel.querySelectorAll("[data-idx]")];
+    const go = profilePanel.querySelector(".profile-actions button");
+    const refresh = () => {
+      const count = boxes.filter((b) => b.checked).length;
+      go.textContent = `Completar ${count} ${count === 1 ? "perfil" : "perfis"}`;
+      go.disabled = !count;
+    };
+    document.getElementById("profilesAll").addEventListener("change", (ev) => {
+      boxes.forEach((b, idx) => (b.checked = ev.target.checked && !(options[idx].saved && options[idx].saved.complete)));
+      refresh();
+    });
+    boxes.forEach((b) => b.addEventListener("change", refresh));
+    refresh();
+    const start = () =>
+      runProfiles({
+        label: term || "",
+        items: options
+          .filter((_, idx) => boxes[idx].checked)
+          .map(({ it, ids }) => ({ ids, name: it["Business Name"] || "Sem nome", url: it["Google Maps URL"], status: "pendente" })),
+      });
+  }
+
+  const profileUrl = ({ ids, url }) => {
+    if (ids.chij) return `https://www.google.com/maps/place/?q=place_id:${ids.chij}&hl=pt-BR`;
+    if (/^https:\/\/(www\.google\.com\/maps|maps\.google\.com)\//.test(url || "")) return url;
+    return `https://www.google.com/maps/place/data=!4m2!3m1!1s${ids.hex}?hl=pt-BR`;
+  };
+
+  async function ensureMapsTab() {
+    const tab = i && (await new Promise((res) => chrome.tabs.get(i, (x) => res(chrome.runtime.lastError ? null : x))));
+    if (tab && (le(tab.url) || /google\.[a-z.]+\/sorry\//i.test(tab.url || ""))) return;
+    i = (await chrome.tabs.create({ url: "https://www.google.com/maps?hl=pt-BR", active: true })).id;
+  }
+
+  async function runProfiles(job) {
+    if (r) return k("info", "Aguarde", "Há uma extração ou coleta em andamento.");
+    r = !0;
+    e.disabled = !0;
+    let stopped = false;
+    let warning = "";
+    let failures = 0;
+    const total = job.items.length;
+    const save = (extra = {}) => chrome.storage.local.set({ profileJob: job, ...extra });
+    const progress = (item, line) =>
+      showProfilePanel(
+        `<div class="progress-header"><div class="spinner" aria-hidden="true"></div><h4>${job.items.indexOf(item) + 1} de ${total}</h4></div>
+        <p><strong>${xe(item.name)}</strong></p>
+        <p>${xe(stopped ? "Parando depois desta empresa..." : line)}</p>`,
+        [
+          ["Parar", "btn-danger", (btn) => {
+            stopped = true;
+            btn.disabled = true;
+            btn.textContent = "Parando...";
+          }],
+        ],
+      );
+    const waitCaptcha = async (item) => {
+      k("error", "CAPTCHA no Google", "Resolva na aba do Maps. A coleta continua sozinha depois.");
+      progress(item, "⚠ CAPTCHA detectado. Resolva na aba do Maps; a coleta retoma sozinha.");
+      while (!stopped && (await onCaptcha())) await sleep(2000);
+    };
+    // null = parado pelo usuário antes de ler o perfil.
+    const collectOne = async (item) => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await ensureMapsTab();
+        progress(item, "Abrindo e lendo o perfil...");
+        await gotoAndWait(profileUrl(item));
+        let ready = false;
+        for (let t = 0; t < 30 && !ready && !(await onCaptcha()); t++) {
+          ready = !!(await sendTab({ action: "ping" }));
+          ready || (await sleep(700));
+        }
+        const resp = ready ? await sendTab({ action: "collectProfile", ids: item.ids }) : null;
+        if (resp && resp.captcha) await gotoAndWait(resp.captcha);
+        if (await onCaptcha()) {
+          await waitCaptcha(item);
+          if (stopped) return null;
+        } else if (!resp || !resp.captcha) {
+          return resp || { ok: false, reason: "a página não respondeu" };
+        }
+      }
+      return { ok: false, reason: "o CAPTCHA continuou aparecendo" };
+    };
+
+    try {
+      await save();
+      const queue = job.items.filter((x) => x.status === "pendente");
+      for (let q = 0; q < queue.length && !stopped; q++) {
+        const item = queue[q];
+        const resp = await collectOne(item);
+        if (!resp) break;
+        const extra = {};
+        if (resp.ok) {
+          const key = storedKey(item.ids.key);
+          const collectedAt = PU.isoDate(Date.now());
+          const old = (await chrome.storage.local.get(key))[key];
+          // Nova tentativa no mesmo dia: não troca um dado já lido por "não carregou".
+          if (old && old.collectedAt === collectedAt) {
+            resp.missing.forEach((f) => (resp.fields[f] = old.fields[f]));
+          }
+          const missing = (f) => resp.fields[f] === PU.NAO_CARREGOU;
+          item.missing = resp.missing.filter(missing);
+          item.status = resp.retry.some(missing) ? "incompleto" : "completo";
+          extra[key] = { fields: resp.fields, collectedAt, complete: item.status === "completo" };
+        } else {
+          item.status = "falhou";
+          item.reason = resp.reason;
+        }
+        await save(extra);
+        failures = item.status === "completo" ? 0 : failures + 1;
+        if (failures >= 5) {
+          warning = "Parei porque 5 perfis seguidos falharam. O Google provavelmente mudou a página ou limitou a sua conta.";
+          k("error", "Coleta interrompida", warning);
+          break;
+        }
+        if (q < queue.length - 1 && !stopped) {
+          progress(queue[q + 1], "Pausa antes do próximo perfil...");
+          for (const end = Date.now() + 3000 + Math.random() * 3000; Date.now() < end && !stopped; ) await sleep(200);
+        }
+      }
+    } catch (err) {
+      console.error("Profile run failed:", err);
+      warning = `A coleta parou por um erro: ${err.message}`;
+    } finally {
+      r = !1;
+      e.disabled = !1;
+    }
+    showProfileSummary(job, warning);
+  }
+
+  function showProfileSummary(job, warning = "") {
+    const by = (...status) => job.items.filter((x) => status.includes(x.status));
+    const pending = by("pendente");
+    const again = by("falhou", "incompleto");
+    const missing = {};
+    job.items.forEach((x) => (x.missing || []).forEach((f) => (missing[f] = (missing[f] || 0) + 1)));
+    const redo = (items) => {
+      items.forEach((x) => Object.assign(x, { status: "pendente", missing: [], reason: "" }));
+      return runProfiles(job);
+    };
+    const actions = [["Fechar", "btn-secondary", closeProfilePanel]];
+    again.length && actions.unshift([`Tentar de novo só os que falharam (${again.length})`, "btn-secondary", () => redo(again)]);
+    pending.length && actions.unshift([`Continuar (faltam ${pending.length})`, "btn-primary", () => runProfiles(job)]);
+    showProfilePanel(
+      `<h4>${pending.length ? "Coleta de perfis pausada" : "Coleta de perfis concluída"}</h4>
+      ${warning ? `<p>⚠ ${xe(warning)}</p>` : ""}
+      <p><strong>${by("completo").length}</strong> de ${job.items.length} completos${by("incompleto").length ? `, ${by("incompleto").length} incompletos` : ""}${by("falhou").length ? `, ${by("falhou").length} falharam` : ""}${pending.length ? `, ${pending.length} pendentes` : ""}.</p>
+      ${Object.keys(missing).length ? `<p>Campos que não carregaram:</p><ul>${Object.entries(missing).map(([f, count]) => `<li>${xe(f)}: ${count}</li>`).join("")}</ul>` : ""}
+      ${by("falhou").length ? `<p>Perfis que falharam:</p><ul>${by("falhou").map((x) => `<li>${xe(x.name)}: ${xe(x.reason || "")}</li>`).join("")}</ul>` : ""}`,
+      actions,
+    );
+  }
+
+  // Coleta interrompida (painel ou Chrome fechado): oferece continuar de onde parou.
+  chrome.storage.local.get("profileJob").then(({ profileJob }) => {
+    if (!r && profileJob && profileJob.items.some((x) => x.status === "pendente")) showProfileSummary(profileJob);
+  });
   function ge(e) {
     n.innerHTML = `\n      <div class="empty-state fade-in" role="alert">\n        <span class="material-symbols-outlined empty-state-icon" aria-hidden="true" style="color: var(--color-error);">error</span>\n        <h3>${xe(e)}</h3>\n        <p>Please try again or check the original tab for any issues.</p>\n      </div>\n    `;
   }
@@ -1274,9 +1528,11 @@ document.addEventListener("DOMContentLoaded", function () {
             `<option value="${e.listId}">${xe(e.name)} (${e.itemCount} items)</option>`,
         )
         .join("");
-    let u = `\n      <div class="results-header fade-in">\n        <div class="results-info">\n          <span class="material-symbols-outlined" aria-hidden="true">analytics</span>\n          <span>Found <strong>${e.length}</strong> companies with <strong>${s.length}</strong> data fields ${d}</span>${runInfo ? `<br><small>${xe(runInfo)}</small>` : ""}\n        </div>\n        <div class="results-actions">\n          <div class="dropdown">\n            <button id="copyAsButton" class="btn btn-success dropdown-toggle" aria-label="Copy data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>\n              <span>Copy As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="copyAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="copy-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-excel">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (TSV)</span>\n              </button>\n            </div>\n          </div>\n\n          <div class="dropdown">\n            <button id="downloadAsButton" class="btn dropdown-toggle" aria-label="Download data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">download</span>\n              <span>Download As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="downloadAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="download-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-xlsx">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (XLSX)</span>\n              </button>\n            </div>\n          </div>\n        </div>\n      </div>\n\n      <div class="list-selector-row fade-in">\n        <label for="listSelector">\n          <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">playlist_add</span>\n          Save to List:\n        </label>\n        <select class="list-selector" id="listSelector">\n          <option value="">Select a list...</option>\n          ${c}\n        </select>\n        <button class="btn-new-list" id="newListFromResults">\n          <span class="material-symbols-outlined">add</span>\n          New List\n        </button>\n        <button class="btn btn-primary btn-small btn-add-to-list" id="addToListBtn" ${f ? "" : "disabled"}>\n          <span class="material-symbols-outlined">playlist_add_check</span>\n          Add to List\n        </button>\n      </div>\n\n      <div class="columns-info fade-in">\n        <strong>Data Fields:</strong> ${s.join(", ")}\n      </div>\n\n      <div class="view-tabs fade-in" role="tablist" aria-label="Data view options">\n        <button id="tableViewTab" class="tab-button active" role="tab" aria-selected="true" aria-controls="tableView">\n          <span class="material-symbols-outlined" aria-hidden="true">table_chart</span>\n          <span>Table View</span>\n        </button>\n        <button id="jsonViewTab" class="tab-button" role="tab" aria-selected="false" aria-controls="jsonView">\n          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n          <span>JSON View</span>\n        </button>\n      </div>\n\n      <div id="viewContent" class="view-content fade-in">\n        <div id="tableView" class="view-panel active" role="tabpanel" aria-labelledby="tableViewTab">\n          <div class="table-container">\n            <div class="table-wrapper results-table-container">\n              ${l}\n            </div>\n          </div>\n        </div>\n        <div id="jsonView" class="view-panel" role="tabpanel" aria-labelledby="jsonViewTab" hidden>\n          <div class="json-container">\n            <pre class="json-display"><code>${xe(r)}</code></pre>\n          </div>\n        </div>\n      </div>\n    `;
+    let u = `\n      <div class="results-header fade-in">\n        <div class="results-info">\n          <span class="material-symbols-outlined" aria-hidden="true">analytics</span>\n          <span>Found <strong>${e.length}</strong> companies with <strong>${s.length}</strong> data fields ${d}</span>${runInfo ? `<br><small>${xe(runInfo)}</small>` : ""}\n        </div>\n        <div class="results-actions">\n          <button id="completeProfilesBtn" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span><span>Completar perfis</span></button>\n          <button id="exportCrmBtn" class="btn btn-secondary"><span class="material-symbols-outlined" aria-hidden="true">contacts</span><span>Exportar para o CRM</span></button>\n          <div class="dropdown">\n            <button id="copyAsButton" class="btn btn-success dropdown-toggle" aria-label="Copy data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>\n              <span>Copy As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="copyAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="copy-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="copy-excel">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (TSV)</span>\n              </button>\n            </div>\n          </div>\n\n          <div class="dropdown">\n            <button id="downloadAsButton" class="btn dropdown-toggle" aria-label="Download data in selected format" aria-haspopup="true" aria-expanded="false">\n              <span class="material-symbols-outlined" aria-hidden="true">download</span>\n              <span>Download As</span>\n              <span class="material-symbols-outlined dropdown-arrow" aria-hidden="true">arrow_drop_down</span>\n            </button>\n            <div class="dropdown-menu" role="menu" aria-labelledby="downloadAsButton">\n              <button class="dropdown-item" role="menuitem" data-action="download-csv">\n                <span class="material-symbols-outlined" aria-hidden="true">description</span>\n                <span>CSV</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-json">\n                <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n                <span>JSON</span>\n              </button>\n              <button class="dropdown-item" role="menuitem" data-action="download-xlsx">\n                <span class="material-symbols-outlined" aria-hidden="true">table_view</span>\n                <span>Excel (XLSX)</span>\n              </button>\n            </div>\n          </div>\n        </div>\n      </div>\n\n      <div class="list-selector-row fade-in">\n        <label for="listSelector">\n          <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">playlist_add</span>\n          Save to List:\n        </label>\n        <select class="list-selector" id="listSelector">\n          <option value="">Select a list...</option>\n          ${c}\n        </select>\n        <button class="btn-new-list" id="newListFromResults">\n          <span class="material-symbols-outlined">add</span>\n          New List\n        </button>\n        <button class="btn btn-primary btn-small btn-add-to-list" id="addToListBtn" ${f ? "" : "disabled"}>\n          <span class="material-symbols-outlined">playlist_add_check</span>\n          Add to List\n        </button>\n      </div>\n\n      <div class="columns-info fade-in">\n        <strong>Data Fields:</strong> ${s.join(", ")}\n      </div>\n\n      <div class="view-tabs fade-in" role="tablist" aria-label="Data view options">\n        <button id="tableViewTab" class="tab-button active" role="tab" aria-selected="true" aria-controls="tableView">\n          <span class="material-symbols-outlined" aria-hidden="true">table_chart</span>\n          <span>Table View</span>\n        </button>\n        <button id="jsonViewTab" class="tab-button" role="tab" aria-selected="false" aria-controls="jsonView">\n          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>\n          <span>JSON View</span>\n        </button>\n      </div>\n\n      <div id="viewContent" class="view-content fade-in">\n        <div id="tableView" class="view-panel active" role="tabpanel" aria-labelledby="tableViewTab">\n          <div class="table-container">\n            <div class="table-wrapper results-table-container">\n              ${l}\n            </div>\n          </div>\n        </div>\n        <div id="jsonView" class="view-panel" role="tabpanel" aria-labelledby="jsonViewTab" hidden>\n          <div class="json-container">\n            <pre class="json-display"><code>${xe(r)}</code></pre>\n          </div>\n        </div>\n      </div>\n    `;
     ((n.innerHTML = u),
       (t.style.display = "inline-flex"),
+      document.getElementById("completeProfilesBtn").addEventListener("click", () => openProfiles(m, g)),
+      document.getElementById("exportCrmBtn").addEventListener("click", () => exportCrm(m, g)),
       Le(),
       (function () {
         const e = document.getElementById("tableViewTab"),

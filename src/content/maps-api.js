@@ -40,9 +40,12 @@ async function fetchPage(offset) {
   const res = await fetch(url, { credentials: 'include' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = (await res.text()).replace(/\/\*""\*\/\s*$/, '');
-  const data = JSON.parse(JSON.parse(text).d.replace(/^\)\]\}'\n/, ''));
-  const items = (data[0] && data[0][1]) || [];
-  return items.map((it) => it && it[14]).filter((p) => p && p[11]);
+  // A resposta vem embrulhada em {"d": "..."} ou direta, conforme a requisição capturada.
+  const body = text.startsWith('{') ? JSON.parse(text).d : text;
+  const data = JSON.parse(body.replace(/^\)\]\}'\n/, ''));
+  // Lista em [0][1][n][14] (primeira busca) ou em [64][n][1] (requisição da rolagem).
+  const places = Array.isArray(data[64]) ? data[64].map((it) => it && it[1]) : ((data[0] && data[0][1]) || []).map((it) => it && it[14]);
+  return places.filter((p) => p && p[11]);
 }
 
 // Busca páginas de 4 em 4, em paralelo, até a primeira página incompleta.

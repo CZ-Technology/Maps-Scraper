@@ -8,7 +8,7 @@ Extensão Chrome (Manifest V3) que extrai empresas do Google Maps. Tudo roda no 
 3. Abrir uma busca no Google Maps e clicar no ícone: o painel abre **fixo à direita (Side Panel)**, dividindo a tela com o Maps. Em navegadores sem Side Panel, abre em janela.
 
 ## Versionamento
-Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.1**.
+Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.2**.
 
 ## Recursos
 - Colunas: Position, Organic Rank, Rating, Review Count, Google Maps URL, Business Name, Category, Secondary Categories, Website, Address, Phone Number, Search Term, Search Location, Extraction Date (Sponsored, no modo por scroll, vai no fim).
@@ -36,7 +36,7 @@ O botão aparece nos resultados e em cada lista do histórico. Precisa da sua co
 
 | Campo | Como é lido |
 |---|---|
-| Descrição, Horários | Dados do próprio perfil. |
+| Descrição, Horários | Dados do próprio perfil. O horário é o da semana atual: em recesso, sai "Fechado". |
 | Feriados | Horário especial informado pela empresa, só para os 7 dias que o Google mostra. O aviso "o feriado pode afetar" não conta. |
 | Fotos do dono | As 10 mais novas da aba "Do proprietário", sem vídeos. A data é a que o Google mostra. |
 | Avaliações | As 15 primeiras da ordem "Mais recentes" do Google, que conta a última edição. "Em até 5 dias" conta dias de calendário entre a avaliação e a resposta. Sem data exata, sai `não carregou`. |

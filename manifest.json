@@ -46,7 +46,9 @@
       ],
       "js": [
         "src/content/maps-api.js",
-        "src/content/content.js"
+        "src/content/content.js",
+        "src/services/profile-utils.js",
+        "src/content/profile.js"
       ],
       "run_at": "document_end"
     }

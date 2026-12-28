@@ -1,6 +1,8 @@
 // Roda no mundo da página (world: MAIN). Guarda a URL da requisição de busca que o
 // próprio Maps faz (a que lista os resultados), para o content script reaproveitá-la
 // na paginação. Não altera nem bloqueia nenhuma requisição.
+// Também entrega ao profile.js, por eventos no document, os dados do perfil aberto e as
+// listas de avaliações (qv9Egd) e fotos (hspqX) que a página carregar.
 (function () {
   const remember = (url) => {
     try {
@@ -11,15 +13,37 @@
     } catch (e) {}
   };
 
+  const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+  const isProfileRpc = (url) => /\/batchexecute\?.*rpcids=[^&]*(qv9Egd|hspqX)/.test(String(url));
+
+  document.addEventListener('smartscraper:get-place', () => {
+    const find = (v) => {
+      if (typeof v === 'string') return v.length > 3000 && v.startsWith(")]}'") && v.includes('0x') ? v : null;
+      if (!v || typeof v !== 'object') return null;
+      for (const x of Object.values(v)) {
+        const hit = find(x);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    emit('smartscraper:place', find(window.APP_INITIALIZATION_STATE) || '');
+  });
+
   const originalFetch = window.fetch;
   window.fetch = function (input, ...rest) {
-    remember(typeof input === 'string' ? input : input && input.url);
-    return originalFetch.call(this, input, ...rest);
+    const url = typeof input === 'string' ? input : input && (input.url || input);
+    remember(url);
+    const response = originalFetch.call(this, input, ...rest);
+    if (isProfileRpc(url)) {
+      response.then((r) => r.clone().text()).then((text) => emit('smartscraper:rpc', text)).catch(() => {});
+    }
+    return response;
   };
 
   const originalOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
     remember(url);
+    if (isProfileRpc(url)) this.addEventListener('load', () => emit('smartscraper:rpc', this.responseText));
     return originalOpen.call(this, method, url, ...rest);
   };
 })();

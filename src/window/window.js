@@ -1496,6 +1496,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const o = (function (e) {
       return e.map((e) => {
         const t = { ...e };
+        t["Business Name"] && (t["Business Name"] = ProfileUtils.cleanName(t["Business Name"]));
         ["Latitude", "Longitude", "Review Snippet", "Appearances"].forEach(
           (k) => delete t[k],
         );

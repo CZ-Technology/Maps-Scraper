@@ -46,6 +46,10 @@ const tests = {
     assert.deepEqual(Object.values(nada), ['Perto da praia, ao lado do posto', '', '', '', '', '', '']);
     assert.equal(Object.values(U.parseAddress(undefined)).join(''), '');
   },
+  'nome sem o sufixo de link visitado'() {
+    assert.equal(U.cleanName('Clínica A·Link acessado'), 'Clínica A');
+    assert.equal(U.crmRows([{ 'Business Name': 'B · Visited link', 'Phone Number': '(22) 99999-8888' }]).rows[0].nome, 'B');
+  },
   'tags em minúsculas, sem repetir, com limite e sem separadores'() {
     assert.equal(U.buildTags(['Pizzaria', 'Rio das Ostras', 'pizzaria']), 'pizzaria;rio das ostras');
     assert.equal(U.buildTags(['a;b|c', '', undefined]), 'a b c');

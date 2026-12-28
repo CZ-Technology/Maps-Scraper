@@ -8,7 +8,7 @@ Extensão Chrome (Manifest V3) que extrai empresas do Google Maps. Tudo roda no 
 3. Abrir uma busca no Google Maps e clicar no ícone: o painel abre **fixo à direita (Side Panel)**, dividindo a tela com o Maps. Em navegadores sem Side Panel, abre em janela.
 
 ## Versionamento
-Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.3**.
+Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.4**.
 
 ## Recursos
 - Colunas: Position, Organic Rank, Rating, Review Count, Google Maps URL, Business Name, Category, Secondary Categories, Website, Address, Phone Number, Search Term, Search Location, Extraction Date (Sponsored, no modo por scroll, vai no fim).

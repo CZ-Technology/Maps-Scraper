@@ -263,6 +263,9 @@
   }
 
   // ---------- Exportação ----------
+  // O Maps cola "·Link acessado" no nome de links já visitados.
+  const cleanName = (name) => String(name || '').replace(/\s*·\s*(Link acessado|Visited link)$/i, '');
+
   function crmRows(items) {
     const rows = [];
     const seen = new Set();
@@ -273,7 +276,7 @@
       if (seen.has(telefone)) return void skipped.telefoneRepetido++;
       seen.add(telefone);
       rows.push({
-        nome: item['Business Name'],
+        nome: cleanName(item['Business Name']),
         telefone,
         email: '',
         ...parseAddress(item.Address),
@@ -292,7 +295,7 @@
   function analysisRow(item, profile) {
     const ids = companyIds(item);
     return {
-      Nome: item['Business Name'],
+      Nome: cleanName(item['Business Name']),
       Telefone: normalizePhone(item['Phone Number']),
       'Link do perfil': item['Google Maps URL'],
       'Place ID': ids.chij || item['Place ID'] || ids.hex,
@@ -314,7 +317,7 @@
     NAO_TEM, NAO_CARREGOU, MAX_REVIEWS, OWNER_PHOTOS_TOKEN, PROFILE_FIELDS, ANALYSIS_COLUMNS, CRM_COLUMNS,
     cellValue, csvCell, toCsv, companyIds, samePlace, normalizePhone, parseAddress, searchCity, buildTags,
     isoDate, daysBetween, countReplies, readReview, expandFields, isFullPlace, readPlace, hasOnlyOldPosts, hasOwnerPhotos,
-    readOwnerPhotos, readCatalog, failed, crmRows, analysisRow,
+    readOwnerPhotos, readCatalog, failed, crmRows, cleanName, analysisRow,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ProfileUtils = api;

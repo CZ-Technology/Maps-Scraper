@@ -269,10 +269,12 @@
   function crmRows(items) {
     const rows = [];
     const seen = new Set();
-    const skipped = { semTelefone: 0, telefoneInvalido: 0, telefoneRepetido: 0 };
+    const skipped = { semTelefone: 0, telefoneInvalido: 0, telefoneFixo: 0, telefoneRepetido: 0 };
     items.forEach((item) => {
       const telefone = normalizePhone(item['Phone Number']);
       if (!telefone) return void skipped[item['Phone Number'] ? 'telefoneInvalido' : 'semTelefone']++;
+      // Celular: 55 + DDD + 9 dígitos começando com 9. O CRM não aceita fixo.
+      if (telefone.length !== 13) return void skipped.telefoneFixo++;
       if (seen.has(telefone)) return void skipped.telefoneRepetido++;
       seen.add(telefone);
       rows.push({

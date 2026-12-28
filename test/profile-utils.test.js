@@ -170,11 +170,12 @@ const tests = {
       { ...base, 'Phone Number': '+55 22 99999-8888' },
       { ...base, 'Phone Number': '0800 123 4567' },
       { ...base },
+      { ...base, 'Phone Number': '(22) 2222-3333' },
     ];
     const { rows, skipped } = U.crmRows(items);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].tags, 'dentista;macaé');
-    assert.deepEqual(skipped, { semTelefone: 1, telefoneInvalido: 1, telefoneRepetido: 1 });
+    assert.deepEqual(skipped, { semTelefone: 1, telefoneInvalido: 1, telefoneFixo: 1, telefoneRepetido: 1 });
     const row = U.analysisRow(items[0]);
     assert.deepEqual(Object.keys(row), U.ANALYSIS_COLUMNS);
     assert.equal(row.Telefone, rows[0].telefone);

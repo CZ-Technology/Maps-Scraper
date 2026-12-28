@@ -1280,6 +1280,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const reasons = [
         [skipped.semTelefone, "sem telefone"],
         [skipped.telefoneInvalido, "com telefone inválido"],
+        [skipped.telefoneFixo, "só com telefone fixo"],
         [skipped.telefoneRepetido, "com telefone repetido"],
       ].filter(([count]) => count);
       const out = reasons.reduce((sum, [count]) => sum + count, 0);

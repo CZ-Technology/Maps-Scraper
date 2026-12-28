@@ -8,7 +8,7 @@ Extensão Chrome (Manifest V3) que extrai empresas do Google Maps. Tudo roda no 
 3. Abrir uma busca no Google Maps e clicar no ícone: o painel abre **fixo à direita (Side Panel)**, dividindo a tela com o Maps. Em navegadores sem Side Panel, abre em janela.
 
 ## Versionamento
-Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.4**.
+Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.5**.
 
 ## Recursos
 - Colunas: Position, Organic Rank, Rating, Review Count, Google Maps URL, Business Name, Category, Secondary Categories, Website, Address, Phone Number, Search Term, Search Location, Extraction Date (Sponsored, no modo por scroll, vai no fim).
@@ -47,7 +47,7 @@ O botão aparece nos resultados e em cada lista do histórico. Precisa da sua co
 Os dados vêm de formatos internos do Google, não documentados. Se o Google mudar a página, os campos passam a sair `não carregou`.
 
 ## Exportar para o CRM
-- **Contatos (CSV):** só empresas com telefone válido, sem repetir telefone. A tela mostra quantas ficaram de fora e por quê. O endereço é separado em partes; a parte que não dá para identificar com segurança fica vazia.
+- **Contatos (CSV):** só empresas com celular válido (fixo fica de fora), sem repetir número. A tela mostra quantas ficaram de fora e por quê. O endereço é separado em partes; a parte que não dá para identificar com segurança fica vazia.
 - **Análise (XLSX):** uma linha por empresa, inclusive as ainda não completadas, que saem com `não carregou`.
 - O telefone é igual nos dois arquivos: só números, com `55` na frente.
 - O Chrome pode pedir uma vez para permitir vários downloads.

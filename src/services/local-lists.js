@@ -25,8 +25,10 @@ function normalizeList(row) {
   };
 }
 
-function itemKey(item) {
-  return item['Place ID'] || item['Google Maps URL'] || generateDedupeKey(item);
+// Listas antigas não têm Place ID: o link também conta, para não duplicar a empresa.
+function itemKeys(item) {
+  const keys = [item['Place ID'], item['Google Maps URL']].filter(Boolean);
+  return keys.length ? keys : [generateDedupeKey(item)];
 }
 
 function generateDedupeKey(item) {
@@ -73,13 +75,13 @@ async function renameList(_token, _userId, listId, newName) {
 
 async function addItemsToList(_token, _userId, listId, items) {
   const existing = await getAllListItems(null, null, listId);
-  const keys = new Set(existing.map(itemKey));
+  const keys = new Set(existing.flatMap(itemKeys));
   const fresh = [];
   let duplicates = 0;
   for (const item of items) {
-    const key = itemKey(item);
-    if (keys.has(key)) { duplicates++; continue; }
-    keys.add(key);
+    const own = itemKeys(item);
+    if (own.some((key) => keys.has(key))) { duplicates++; continue; }
+    own.forEach((key) => keys.add(key));
     fresh.push(item);
   }
   const all = fresh.concat(existing);

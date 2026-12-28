@@ -180,7 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
                   Te(he(a, o), `${s}.csv`);
                   break;
                 case "json":
-                  Se(JSON.stringify(a, null, 2), `${s}.json`);
+                  Se(toJson(a), `${s}.json`);
                   break;
                 case "xlsx":
                   Ce(a, o, `${s}.xlsx`);
@@ -259,7 +259,7 @@ document.addEventListener("DOMContentLoaded", function () {
           (e) =>
             `<tr>${n
               .map((t) => {
-                const n = e[t] || "";
+                const n = ProfileUtils.cellValue(e[t]);
                 return ("Google Maps URL" !== t &&
                   "Website" !== t &&
                   "Booking URL" !== t) ||
@@ -1236,7 +1236,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const o = (function (e) {
       return e.map((e) => {
         const t = { ...e };
-        ["Place ID", "Latitude", "Longitude", "Review Snippet", "Appearances"].forEach(
+        ["Latitude", "Longitude", "Review Snippet", "Appearances"].forEach(
           (k) => delete t[k],
         );
         if (t["Review Count"]) {
@@ -1264,7 +1264,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const s = ye(o);
     p = s;
     const i = he(o, s),
-      r = JSON.stringify(o, null, 2);
+      r = toJson(o);
     y = r;
     const l = we(o, s),
       d = a ? '<span class="stopped-indicator">(Stopped early)</span>' : "",
@@ -1372,7 +1372,7 @@ document.addEventListener("DOMContentLoaded", function () {
                           return (
                             e.forEach((e) => {
                               const a = t.map((t) => {
-                                const n = e[t] || "";
+                                const n = ProfileUtils.cellValue(e[t]);
                                 return fe(String(n));
                               });
                               n += a.join("\t") + "\n";
@@ -1467,6 +1467,9 @@ document.addEventListener("DOMContentLoaded", function () {
           n && n.addEventListener("click", se));
       })());
   }
+  // O Place ID fica nos dados salvos (identifica a empresa), mas não aparece na tela nem
+  // nas exportações comuns.
+  const toJson = (items) => JSON.stringify(items, (k, v) => (k === "Place ID" ? undefined : v), 2);
   function ye(e) {
     const t = new Set();
     e.forEach((e) => {
@@ -1474,6 +1477,7 @@ document.addEventListener("DOMContentLoaded", function () {
         t.add(e);
       });
     });
+    t.delete("Place ID");
     const n = [];
     return (
       [
@@ -1504,8 +1508,7 @@ document.addEventListener("DOMContentLoaded", function () {
       (n += t.map((e) => Ie(e)).join(",") + "\n"),
       e.forEach((e) => {
         const a = t.map((t) => {
-          const n = e[t] || "";
-          return Ie(String(n));
+          return Ie(ProfileUtils.cellValue(e[t]));
         });
         n += a.join(",") + "\n";
       }),
@@ -1544,7 +1547,7 @@ document.addEventListener("DOMContentLoaded", function () {
       e.forEach((e) => {
         ((n += '<tr role="row">'),
           t.forEach((t) => {
-            const a = e[t] || "",
+            const a = ProfileUtils.cellValue(e[t]),
               o = /^https?:\/\//i.test(a);
             "Google Maps URL" === t && a
               ? (n += `<td role="cell"><a href="${xe(String(a))}" target="_blank" rel="noopener noreferrer" class="table-link">Maps URL</a></td>`)
@@ -1640,18 +1643,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const t = document.createElement("div");
     return ((t.textContent = e), t.innerHTML);
   }
-  function Ie(e) {
-    if (!e) return "";
-    const t = String(e);
-    return t.includes(",") ||
-      t.includes('"') ||
-      t.includes("\n") ||
-      t.includes("\r") ||
-      t.startsWith(" ") ||
-      t.endsWith(" ")
-      ? `"${t.replace(/"/g, '""')}"`
-      : t;
-  }
+  const Ie = ProfileUtils.csvCell;
   function Te(e, t) {
     const n = new Blob([e], { type: "text/csv;charset=utf-8;" }),
       a = document.createElement("a"),
@@ -1679,14 +1671,14 @@ document.addEventListener("DOMContentLoaded", function () {
   function Ce(e, t, n) {
     const a = [t];
     e.forEach((e) => {
-      const n = t.map((t) => e[t] || "");
+      const n = t.map((t) => ProfileUtils.cellValue(e[t]));
       a.push(n);
     });
     const o = XLSX.utils.aoa_to_sheet(a),
       s = t.map((t) => {
         const n = Math.max(
           t.length,
-          ...e.map((e) => String(e[t] || "").length),
+          ...e.map((e) => String(ProfileUtils.cellValue(e[t])).length),
         );
         return { wch: Math.min(n + 2, 50) };
       });

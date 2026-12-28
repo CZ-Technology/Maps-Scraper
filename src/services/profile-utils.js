@@ -173,6 +173,8 @@
   function readHours(p) {
     if (p[203] == null) return { Horários: NAO_TEM, Feriados: NAO_TEM };
     const days = p[203][0];
+    // Bloco sem dias: a empresa não informou horário (o Maps também não mostra nenhum).
+    if (days === null) return { Horários: NAO_TEM, Feriados: NAO_TEM };
     if (!Array.isArray(days) || days.length !== 7) return { Horários: NAO_CARREGOU, Feriados: NAO_CARREGOU };
     const holidays = [];
     const lines = [...days].sort((a, b) => a[1] - b[1]).map((d) => {

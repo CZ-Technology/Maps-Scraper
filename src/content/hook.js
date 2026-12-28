@@ -17,16 +17,15 @@
   const isProfileRpc = (url) => /\/batchexecute\?.*rpcids=[^&]*(qv9Egd|hspqX)/.test(String(url));
 
   document.addEventListener('smartscraper:get-place', () => {
+    // Há mais de um texto nesse formato; o do perfil é de longe o maior.
+    let place = '';
     const find = (v) => {
-      if (typeof v === 'string') return v.length > 3000 && v.startsWith(")]}'") && v.includes('0x') ? v : null;
-      if (!v || typeof v !== 'object') return null;
-      for (const x of Object.values(v)) {
-        const hit = find(x);
-        if (hit) return hit;
-      }
-      return null;
+      if (typeof v === 'string') {
+        if (v.length > place.length && v.startsWith(")]}'") && v.includes('0x')) place = v;
+      } else if (v && typeof v === 'object') Object.values(v).forEach(find);
     };
-    emit('smartscraper:place', find(window.APP_INITIALIZATION_STATE) || '');
+    find(window.APP_INITIALIZATION_STATE);
+    emit('smartscraper:place', place);
   });
 
   const originalFetch = window.fetch;

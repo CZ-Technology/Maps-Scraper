@@ -1365,6 +1365,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let stopped = false;
     let warning = "";
     let failures = 0;
+    let common = [];
     const total = job.items.length;
     const save = (extra = {}) => chrome.storage.local.set({ profileJob: job, ...extra });
     const progress = (item, line) =>
@@ -1433,9 +1434,14 @@ document.addEventListener("DOMContentLoaded", function () {
           item.reason = resp.reason;
         }
         await save(extra);
-        failures = item.status === "completo" ? 0 : failures + 1;
+        // Um incompleto só conta se o mesmo campo faltar em todos: aí é a página, não a empresa.
+        const lost = item.status === "falhou" ? PU.PROFILE_FIELDS : item.status === "completo" ? [] : item.missing;
+        const still = common.filter((f) => lost.includes(f));
+        common = still.length ? still : lost;
+        failures = !lost.length ? 0 : still.length ? failures + 1 : 1;
         if (failures >= 5) {
-          warning = "Parei porque 5 perfis seguidos falharam. O Google provavelmente mudou a página ou limitou a sua conta.";
+          const what = common.length < PU.PROFILE_FIELDS.length ? `não trouxeram: ${common.join(", ")}` : "falharam";
+          warning = `Parei porque 5 perfis seguidos ${what}. O Google provavelmente mudou a página ou limitou a sua conta.`;
           k("error", "Coleta interrompida", warning);
           break;
         }

@@ -8,7 +8,7 @@ Extensão Chrome (Manifest V3) que extrai empresas do Google Maps. Tudo roda no 
 3. Abrir uma busca no Google Maps e clicar no ícone: o painel abre **fixo à direita (Side Panel)**, dividindo a tela com o Maps. Em navegadores sem Side Panel, abre em janela.
 
 ## Versionamento
-Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.0**.
+Semver no `manifest.json` (`version`): incrementar **a cada mudança entregue** (patch = correção, minor = recurso novo). Atual: **1.4.1**.
 
 ## Recursos
 - Colunas: Position, Organic Rank, Rating, Review Count, Google Maps URL, Business Name, Category, Secondary Categories, Website, Address, Phone Number, Search Term, Search Location, Extraction Date (Sponsored, no modo por scroll, vai no fim).
@@ -29,7 +29,7 @@ O botão aparece nos resultados e em cada lista do histórico. Precisa da sua co
 - Lê um perfil por vez, na mesma aba do Maps, com pausa aleatória de 3 a 6 segundos. A aba precisa ficar visível.
 - Salva depois de cada perfil. Se o painel ou o Chrome fechar, o painel oferece **Continuar** ao reabrir, sem repetir os prontos.
 - CAPTCHA: a coleta pausa e avisa. Resolva na aba do Maps e ela retoma sozinha.
-- Para sozinha depois de 5 perfis seguidos com falha ou incompletos.
+- Para sozinha depois de 5 perfis seguidos com falha, ou sem carregar o mesmo campo.
 - Não salva nome, foto nem texto de quem avaliou, e não guarda imagens.
 
 `não tem` ou `0` significa que o perfil carregou e a empresa não tem aquilo. `não carregou` significa que não foi possível ler.
@@ -39,7 +39,7 @@ O botão aparece nos resultados e em cada lista do histórico. Precisa da sua co
 | Descrição, Horários | Dados do próprio perfil. |
 | Feriados | Horário especial informado pela empresa, só para os 7 dias que o Google mostra. O aviso "o feriado pode afetar" não conta. |
 | Fotos do dono | As 10 mais novas da aba "Do proprietário", sem vídeos. A data é a que o Google mostra. |
-| Avaliações | As 15 mais recentes. "Em até 5 dias" conta dias de calendário entre a avaliação e a resposta. Sem data exata, sai `não carregou`. |
+| Avaliações | As 15 primeiras da ordem "Mais recentes" do Google, que conta a última edição. "Em até 5 dias" conta dias de calendário entre a avaliação e a resposta. Sem data exata, sai `não carregou`. |
 | Postagens | Até 10. Se o Google só indica que há postagens antigas, sem listar, sai `não carregou`. |
 | Produtos | Catálogo público da empresa no Google. Completo = com foto e descrição. |
 | Serviços | Quantidade e quantos têm descrição. |

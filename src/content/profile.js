@@ -46,6 +46,29 @@
   const tab = (re) => [...document.querySelectorAll('[role="tab"]')].find((t) => re.test(t.innerText.trim()));
   const button = (re) => [...document.querySelectorAll('button')].find((b) => re.test(b.getAttribute('aria-label') || ''));
 
+  const REVIEWS_TAB = /^Avaliações/;
+  const OWNER_PHOTOS = /^Do proprietário$/;
+  const isOpen = (re) => {
+    const t = tab(re);
+    return !!t && t.getAttribute('aria-selected') === 'true';
+  };
+
+  // O Maps ignora cliques dados enquanto a página ainda monta: repete até surtir efeito.
+  function clickUntil(find, done, timeout) {
+    let last = 0;
+    return until(() => {
+      const result = done();
+      if (result) return result;
+      const el = find();
+      if (el && Date.now() - last > 2000) {
+        last = Date.now();
+        el.click();
+      }
+      return null;
+    }, timeout);
+  }
+  const openTab = (re) => clickUntil(() => tab(re), () => isOpen(re), 8000);
+
   function scrollPanel() {
     const main = panel();
     const box = main && [main, ...main.querySelectorAll('div')].find(
@@ -58,28 +81,29 @@
     const total = (place[4] && place[4][8]) || 0;
     if (!total && place[4] && place[4][7]) throw new Error('total de avaliações ausente');
     if (!total) return U.countReplies([]);
-    const reviewsTab = await until(() => tab(/^Avaliações/), 5000);
-    if (reviewsTab) {
-      reviewsTab.click();
-      const sort = await until(() => button(/^Classificar avaliações/), 6000);
+    await until(() => tab(REVIEWS_TAB), 10000);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await openTab(REVIEWS_TAB);
       // A primeira lista vem em "Mais relevantes": espera ela chegar para não misturar.
-      await until(() => rpcData('qv9Egd').length, 3000);
-      if (sort) {
-        sort.click();
-        const newest = await until(
-          () => [...document.querySelectorAll('[role="menuitemradio"]')].find((x) => /^Mais recentes/.test(x.innerText.trim())),
-          3000,
-        );
-        if (newest) {
-          const from = rpcs.length;
-          newest.click();
-          const pages = () => rpcData('qv9Egd', from);
-          const read = () => pages().flatMap((d) => d[2] || []);
-          const finished = () => read().length >= U.MAX_REVIEWS || (pages().length > 0 && !pages().pop()[1]);
-          await until(() => pages().length, 8000);
-          await until(() => finished() || void scrollPanel(), 20000, 1000);
-          if (finished()) return U.countReplies(read().slice(0, U.MAX_REVIEWS).map(U.readReview));
-        }
+      await until(() => rpcData('qv9Egd').length, 4000);
+      if (!isOpen(REVIEWS_TAB)) continue;
+      const newest = await clickUntil(
+        () => button(/^Classificar avaliações/),
+        () => [...document.querySelectorAll('[role="menuitemradio"]')].find((x) => /^Mais recentes/.test(x.innerText.trim())),
+        8000,
+      );
+      if (!newest) continue;
+      const from = rpcs.length;
+      newest.click();
+      const pages = () => rpcData('qv9Egd', from);
+      const read = () => pages().flatMap((d) => d[2] || []);
+      const finished = () => read().length >= U.MAX_REVIEWS || (pages().length > 0 && !pages().pop()[1]);
+      if (!(await until(() => pages().length, 8000))) continue;
+      await until(() => finished() || void scrollPanel(), 20000, 1000);
+      // O Google ordena pela última edição, não pela publicação. Fora de ordem = não é essa lista.
+      const edited = read().map((r) => r[0][1][3]);
+      if (finished() && edited.every((t, n) => !n || t <= edited[n - 1])) {
+        return U.countReplies(read().slice(0, U.MAX_REVIEWS).map(U.readReview));
       }
     }
     // Poucas avaliações: o perfil já traz todas e o Maps pode nem mostrar a ordenação.
@@ -90,14 +114,10 @@
 
   async function collectPhotos(place) {
     if (!U.hasOwnerPhotos(place)) return U.readOwnerPhotos([], true);
-    const overview = tab(/^Visão geral/);
-    if (overview) overview.click();
-    const owner = await until(() => button(/^Do proprietário$/), 6000);
-    if (!owner) throw new Error('aba de fotos não encontrada');
-    owner.click();
+    await openTab(/^Visão geral/);
     const pages = () => rpcData('hspqX').filter((d) => d[13] && d[13][0] === U.OWNER_PHOTOS_TOKEN);
     const finished = () => pages().some((d) => d[10] === true);
-    await until(() => pages().length, 8000);
+    await clickUntil(() => button(OWNER_PHOTOS), () => pages().length, 12000);
     // shortcut: 60 s de rolagem (centenas de fotos); acima disso a data da mais nova sai "não carregou".
     await until(() => finished() || void scrollPanel(), 60000, 800);
     if (!pages().length) throw new Error('fotos não carregaram');
@@ -124,6 +144,8 @@
     if (!U.isFullPlace(place)) return { ok: false, reason: 'o Maps abriu em versão limitada; confira se a sua conta está conectada' };
 
     const fields = U.readPlace(place);
+    // Trocar de aba antes de a "Visão geral" terminar faz o botão de fotos sumir na volta.
+    if (U.hasOwnerPhotos(place)) await until(() => button(OWNER_PHOTOS), 10000);
     const steps = [
       [collectProducts, PRODUCT_FIELDS],
       [collectReviews, REVIEW_FIELDS],

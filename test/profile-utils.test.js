@@ -121,6 +121,9 @@ const tests = {
     const umDia = [];
     umDia[203] = [[['segunda-feira', 1, [2026, 12, 28], [['Fechado']]]]];
     assert.equal(U.readPlace(umDia).Horários, U.NAO_CARREGOU);
+    const semHorario = [];
+    semHorario[203] = [null, [null, null, null, 1, ['Aberto agora']], 1];
+    assert.equal(U.readPlace(semHorario).Horários, U.NAO_TEM);
   },
   'fotos do dono: ignora vídeo e só dá a data com a lista completa'() {
     const photo = (date, video) => {
